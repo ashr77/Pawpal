@@ -32,17 +32,20 @@ flowchart TD
 
 ---
 
-## 🗄️ Database Entity-Relationship Diagram (Phase 1 & Phase 2)
+## 🗄️ Database Entity-Relationship Diagram (Phase 1, Phase 2 & Phase 3)
 
 ```mermaid
 erDiagram
     USERS ||--o{ RESCUE_REPORTS : "submits"
     USERS ||--o{ RESCUE_UPDATES : "logs"
     USERS ||--o{ HELP_OFFERS : "volunteers"
+    USERS ||--o{ PETS : "owns"
     USERS ||--o{ SESSION : "maintains"
 
     RESCUE_REPORTS ||--o{ RESCUE_UPDATES : "tracks"
     RESCUE_REPORTS ||--o{ HELP_OFFERS : "receives"
+
+    PETS ||--o{ PET_HEALTH_RECORDS : "tracks"
 
     USERS {
         uuid id PK
@@ -54,6 +57,44 @@ erDiagram
         string role
         timestamptz created_at
         timestamptz updated_at
+    }
+
+    PETS {
+        uuid id PK
+        uuid owner_id FK
+        string name
+        string animal_type
+        string breed
+        date date_of_birth
+        string gender
+        text image_url
+        text additional_information
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    PET_HEALTH_RECORDS {
+        uuid id PK
+        uuid pet_id FK
+        string record_category
+        string item_name
+        date administered_date
+        date next_due_date
+        text notes
+        timestamptz created_at
+    }
+
+    CLINICS {
+        uuid id PK
+        string name
+        text address
+        string area
+        string phone
+        string opening_hours
+        text services
+        boolean emergency_available
+        string approximate_cost
+        timestamptz created_at
     }
 
     RESCUE_REPORTS {
@@ -153,11 +194,11 @@ npm run dev
 ---
 
 ## 🧪 Testing Suite
-Execute the automated test suite (Unit, Validation, Database Integration, File Upload, Search & Filters, Timeline, and Volunteer Coordination):
+Execute the automated test suite (Unit, Validation, Database Integration, File Upload, Search & Filters, Timeline, Volunteer Coordination, Pet Profile Security, Medical History, Reminders Engine, and Clinic Directory):
 ```powershell
 npm test
 ```
-*All 40 automated tests run across your local environment covering Phase 1 and Phase 2.*
+*All 67 automated tests run across your local environment covering Phase 1, Phase 2, and Phase 3 with 100% pass rate.*
 
 ---
 

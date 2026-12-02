@@ -525,3 +525,275 @@
   ]
 }
 ```
+
+---
+
+## 8. Phase 3: Pet Management Endpoints
+
+### 8.1 List User's Pets
+* **Method:** `GET`
+* **Endpoint:** `/pets`
+* **Access:** Authenticated (`requireAuth`)
+* **Success Response (200 OK):**
+```json
+{
+  "pets": [
+    {
+      "id": "b1a2c3d4-...",
+      "owner_id": "3050c9e7-...",
+      "name": "Milo",
+      "animal_type": "Cat",
+      "breed": "Domestic Shorthair",
+      "date_of_birth": "2024-11-20T00:00:00.000Z",
+      "gender": "Male",
+      "image_url": "/uploads/milo.jpg",
+      "additional_information": "Friendly ginger tabby.",
+      "health_records_count": 3,
+      "created_at": "2026-11-29T..."
+    }
+  ]
+}
+```
+
+### 8.2 Register New Pet Profile
+* **Method:** `POST`
+* **Endpoint:** `/pets`
+* **Access:** Authenticated (`requireAuth`)
+* **Request Body:**
+```json
+{
+  "name": "Simba",
+  "animal_type": "Cat",
+  "breed": "Persian Mix",
+  "date_of_birth": "2024-05-10",
+  "gender": "Male",
+  "image_url": "/uploads/simba.jpg",
+  "additional_information": "Indoor cat."
+}
+```
+* **Success Response (201 Created):**
+```json
+{
+  "message": "Pet profile created successfully",
+  "pet": { ... }
+}
+```
+
+### 8.3 Get Single Pet Details
+* **Method:** `GET`
+* **Endpoint:** `/pets/:id`
+* **Access:** Authenticated (`requireAuth` — pet owner or admin only)
+* **Security Note:** Non-owners receive `403 Forbidden` (`Access forbidden. You do not own this pet profile.`).
+* **Success Response (200 OK):**
+```json
+{
+  "pet": {
+    "id": "b1a2c3d4-...",
+    "owner_id": "3050c9e7-...",
+    "owner_name": "Demo User",
+    "owner_email": "demo@pawpal.com",
+    "name": "Milo",
+    "animal_type": "Cat",
+    "breed": "Domestic Shorthair",
+    "date_of_birth": "2024-11-20T00:00:00.000Z",
+    "gender": "Male",
+    "image_url": "",
+    "additional_information": "Friendly ginger tabby."
+  }
+}
+```
+
+### 8.4 Update Pet Profile
+* **Method:** `PATCH`
+* **Endpoint:** `/pets/:id`
+* **Access:** Authenticated (`requireAuth` — pet owner or admin)
+* **Request Body:** Any subset of `name`, `animal_type`, `breed`, `date_of_birth`, `gender`, `image_url`, `additional_information`
+* **Success Response (200 OK):**
+```json
+{
+  "message": "Pet profile updated successfully",
+  "pet": { ... }
+}
+```
+
+### 8.5 Delete Pet Profile
+* **Method:** `DELETE`
+* **Endpoint:** `/pets/:id`
+* **Access:** Authenticated (`requireAuth` — pet owner or admin)
+* **Cascade Behavior:** Associated records in `pet_health_records` are automatically deleted via `ON DELETE CASCADE`.
+* **Success Response (200 OK):**
+```json
+{
+  "message": "Pet profile deleted successfully"
+}
+```
+
+---
+
+## 9. Phase 3: Pet Health Records Endpoints
+
+### 9.1 List Pet Health Records
+* **Method:** `GET`
+* **Endpoint:** `/pets/:id/health-records`
+* **Access:** Authenticated (`requireAuth` — pet owner or admin only)
+* **Security Note:** Non-owners receive `403 Forbidden`.
+* **Success Response (200 OK):**
+```json
+{
+  "records": [
+    {
+      "id": "f5e4d3c2-...",
+      "pet_id": "b1a2c3d4-...",
+      "record_category": "Vaccination",
+      "item_name": "Rabies Booster Vaccine",
+      "administered_date": "2025-11-20T00:00:00.000Z",
+      "next_due_date": "2026-11-20T00:00:00.000Z",
+      "notes": "Annual booster administered at Central Vet Clinic.",
+      "created_at": "2026-11-29T..."
+    }
+  ]
+}
+```
+
+### 9.2 Add New Health Record
+* **Method:** `POST`
+* **Endpoint:** `/pets/:id/health-records`
+* **Access:** Authenticated (`requireAuth` — pet owner or admin only)
+* **Request Body:**
+```json
+{
+  "record_category": "Vaccination",
+  "item_name": "Feline Tricat Core Vaccine",
+  "administered_date": "2025-11-25",
+  "next_due_date": "2026-12-04",
+  "notes": "Booster for FPV, FHV, and FCV."
+}
+```
+* **Validation Rules:**
+  * `record_category` must be one of: `Vaccination`, `Medication`, `Deworming`.
+  * `item_name` and `administered_date` are required.
+* **Success Response (201 Created):**
+```json
+{
+  "message": "Health record added successfully",
+  "record": { ... }
+}
+```
+
+### 9.3 Update Health Record
+* **Method:** `PATCH`
+* **Endpoint:** `/pets/:id/health-records/:recordId`
+* **Access:** Authenticated (`requireAuth` — pet owner or admin only)
+* **Request Body:** Any subset of `record_category`, `item_name`, `administered_date`, `next_due_date`, `notes`
+* **Success Response (200 OK):**
+```json
+{
+  "message": "Health record updated successfully",
+  "record": { ... }
+}
+```
+
+### 9.4 Delete Health Record
+* **Method:** `DELETE`
+* **Endpoint:** `/pets/:id/health-records/:recordId`
+* **Access:** Authenticated (`requireAuth` — pet owner or admin only)
+* **Success Response (200 OK):**
+```json
+{
+  "message": "Health record deleted successfully"
+}
+```
+
+---
+
+## 10. Phase 3: Automated Health Reminders Engine
+
+### 10.1 Get Active Due Date Reminders
+* **Method:** `GET`
+* **Endpoint:** `/reminders`
+* **Access:** Authenticated (`requireAuth`)
+* **Classification Rules:**
+  * **Overdue:** `next_due_date < CURRENT_DATE`
+  * **Due Today:** `next_due_date == CURRENT_DATE`
+  * **Upcoming:** `0 < next_due_date - CURRENT_DATE <= 7` days
+* **Success Response (200 OK):**
+```json
+{
+  "reminders": [
+    {
+      "id": "...",
+      "pet_id": "...",
+      "pet_name": "Milo",
+      "animal_type": "Cat",
+      "record_category": "Vaccination",
+      "item_name": "Rabies Booster Vaccine",
+      "administered_date": "2025-11-19",
+      "next_due_date": "2026-11-19",
+      "days_until_due": -11,
+      "reminder_status": "Overdue"
+    }
+  ],
+  "overdue": [ ... ],
+  "dueToday": [ ... ],
+  "upcoming": [ ... ],
+  "summary": {
+    "overdueCount": 2,
+    "dueTodayCount": 1,
+    "upcomingCount": 1,
+    "totalActive": 4
+  }
+}
+```
+
+---
+
+## 11. Phase 3: Veterinary Clinic Directory
+
+### 11.1 Search & Filter Clinics
+* **Method:** `GET`
+* **Endpoint:** `/clinics`
+* **Access:** Public
+* **Query Parameters:**
+  * `search`: Keyword string (matches name, address, services, area)
+  * `area`: Substring filter for Dhaka neighborhoods (e.g., `Dhanmondi`, `Gulshan`, `Uttara`)
+  * `emergency`: Boolean filter (`true` to show only 24/7 emergency facilities)
+* **Success Response (200 OK):**
+```json
+{
+  "clinics": [
+    {
+      "id": "a9b8c7d6-...",
+      "name": "Central Veterinary Hospital",
+      "address": "48 Kazi Nazrul Islam Avenue, Mohakhali, Dhaka",
+      "area": "Mohakhali",
+      "phone": "01711000001",
+      "opening_hours": "24/7 (Always Open)",
+      "services": "Emergency Trauma, General Surgery, Diagnostics, Inpatient Care, Vaccinations",
+      "emergency_available": true,
+      "approximate_cost": "৳200 - ৳500",
+      "created_at": "2026-11-29T..."
+    }
+  ]
+}
+```
+
+### 11.2 Get Single Clinic Details
+* **Method:** `GET`
+* **Endpoint:** `/clinics/:id`
+* **Access:** Public
+* **Success Response (200 OK):**
+```json
+{
+  "clinic": {
+    "id": "a9b8c7d6-...",
+    "name": "Central Veterinary Hospital",
+    "address": "48 Kazi Nazrul Islam Avenue, Mohakhali, Dhaka",
+    "area": "Mohakhali",
+    "phone": "01711000001",
+    "opening_hours": "24/7 (Always Open)",
+    "services": "Emergency Trauma, General Surgery, Diagnostics, Inpatient Care, Vaccinations",
+    "emergency_available": true,
+    "approximate_cost": "৳200 - ৳500"
+  }
+}
+```

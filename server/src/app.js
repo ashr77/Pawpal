@@ -11,6 +11,9 @@ const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
 const reportRoutes = require('./routes/report.routes');
 const uploadRoutes = require('./routes/upload.routes');
+const petRoutes = require('./routes/pet.routes');
+const reminderRoutes = require('./routes/reminder.routes');
+const clinicRoutes = require('./routes/clinic.routes');
 
 const app = express();
 
@@ -63,6 +66,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/pets', petRoutes);
+app.use('/api/reminders', reminderRoutes);
+app.use('/api/clinics', clinicRoutes);
 
 // 404 handler
 app.use((req, res) => {

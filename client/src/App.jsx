@@ -13,6 +13,11 @@ import ReportsListPage from './pages/ReportsListPage';
 import ReportDetailPage from './pages/ReportDetailPage';
 import MyReportsPage from './pages/MyReportsPage';
 import MyOffersPage from './pages/MyOffersPage';
+import MyPetsPage from './pages/MyPetsPage';
+import PetFormPage from './pages/PetFormPage';
+import PetDetailPage from './pages/PetDetailPage';
+import ClinicsDirectoryPage from './pages/ClinicsDirectoryPage';
+import ClinicDetailPage from './pages/ClinicDetailPage';
 
 export default function App() {
   return (
@@ -25,8 +30,50 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/reports" element={<ReportsListPage />} />
           <Route path="/reports/:id" element={<ReportDetailPage />} />
+          <Route path="/clinics" element={<ClinicsDirectoryPage />} />
+          <Route path="/clinics/:id" element={<ClinicDetailPage />} />
           
           {/* Protected Routes */}
+          <Route
+            path="/pets"
+            element={
+              <ProtectedRoute>
+                <MyPetsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-pets"
+            element={
+              <ProtectedRoute>
+                <MyPetsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pets/new"
+            element={
+              <ProtectedRoute>
+                <PetFormPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pets/:id"
+            element={
+              <ProtectedRoute>
+                <PetDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pets/:id/edit"
+            element={
+              <ProtectedRoute>
+                <PetFormPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/reports/new"
             element={
