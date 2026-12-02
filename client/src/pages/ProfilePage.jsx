@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 
@@ -75,7 +76,39 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="row justify-content-center my-4 g-4">
+    <div className="my-4">
+      {/* Quick Navigation Cards */}
+      <div className="row g-3 mb-4">
+        <div className="col-md-4">
+          <div className="card shadow-sm border-0 p-3 bg-light text-center h-100">
+            <h5 className="fw-bold mb-1">🐾 My Pets</h5>
+            <p className="text-muted small mb-3">Manage companion records & health alerts</p>
+            <Link to="/pets" className="btn btn-warning btn-sm fw-semibold mt-auto">
+              Open Pet Dashboard &rarr;
+            </Link>
+          </div>
+        </div>
+        <div className="col-md-4">
+          <div className="card shadow-sm border-0 p-3 bg-light text-center h-100">
+            <h5 className="fw-bold mb-1">🚨 My Reports</h5>
+            <p className="text-muted small mb-3">Track submitted rescue cases and offers</p>
+            <Link to="/my-reports" className="btn btn-primary btn-sm fw-semibold mt-auto">
+              View My Reports &rarr;
+            </Link>
+          </div>
+        </div>
+        <div className="col-md-4">
+          <div className="card shadow-sm border-0 p-3 bg-light text-center h-100">
+            <h5 className="fw-bold mb-1">🤝 My Volunteering</h5>
+            <p className="text-muted small mb-3">Review assistance offers and assignments</p>
+            <Link to="/my-volunteering" className="btn btn-info btn-sm text-dark fw-semibold mt-auto">
+              View Activity &rarr;
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="row justify-content-center g-4">
       {/* Profile Information Card */}
       <div className="col-lg-6">
         <div className="card shadow-sm border-0 p-4 h-100">
@@ -201,6 +234,7 @@ export default function ProfilePage() {
             </button>
           </form>
         </div>
+      </div>
       </div>
     </div>
   );

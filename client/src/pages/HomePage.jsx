@@ -39,6 +39,12 @@ export default function HomePage() {
           <Link to="/reports" className="btn btn-outline-light btn-lg px-4">
             🔍 Browse Rescue Feed
           </Link>
+          <Link to="/clinics" className="btn btn-outline-info btn-lg px-4">
+            🏥 Vet Directory
+          </Link>
+          <Link to="/pets" className="btn btn-outline-light btn-lg px-4">
+            🐾 Pet Health Care
+          </Link>
         </div>
       </section>
 

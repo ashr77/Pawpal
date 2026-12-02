@@ -40,8 +40,18 @@ export default function Navbar() {
                 Rescue Feed
               </Link>
             </li>
+            <li className="nav-item">
+              <Link className="nav-link" to="/clinics">
+                🏥 Vet Directory
+              </Link>
+            </li>
             {user && (
               <>
+                <li className="nav-item">
+                  <Link className="nav-link" to="/pets">
+                    🐾 My Pets
+                  </Link>
+                </li>
                 <li className="nav-item">
                   <Link className="nav-link" to="/my-reports">
                     My Reports
