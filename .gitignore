@@ -4,6 +4,6 @@ dist/
 .env.local
 coverage/
 uploads/
-server/uploads/*
-!server/uploads/.gitkeep
+backend/uploads/*
+!backend/uploads/.gitkeep
 .DS_Store

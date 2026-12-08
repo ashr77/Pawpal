@@ -71,7 +71,7 @@ export default function VolunteerOfferModal({ reportId, animalType, location, on
     <div
       className="modal fade show d-block"
       tabIndex="-1"
-      style={{ backgroundColor: 'rgba(0,0,0,0.55)' }}
+      style={{ backgroundColor: 'rgba(43,23,25,0.55)' }}
     >
       <div className="modal-dialog modal-dialog-centered modal-lg">
         <div className="modal-content shadow-lg border-0">

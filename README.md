@@ -21,7 +21,7 @@ flowchart TD
     Server["Express.js REST API Backend<br/>Port: 5000"]
     Middleware["Middlewares<br/>(Helmet, CORS, Sessions, Zod, Multer)"]
     DB[("PostgreSQL 16 Database<br/>Host Port: 5433 | Container: 5432")]
-    Storage[("Local Uploads Storage<br/>/server/uploads")]
+    Storage[("Local Uploads Storage<br/>/backend/uploads")]
 
     Client -->|HTTP Requests| Proxy
     Proxy -->|Forward /api & /uploads| Server
@@ -150,46 +150,135 @@ erDiagram
 
 ---
 
-## 🚀 Getting Started (Milestone Zero)
+## 📁 Project Structure
 
-### 1. Prerequisites
-* **Node.js:** v24 LTS (`.nvmrc` specifies `24`)
-* **Docker Desktop:** Installed & running
-* **Git**
-
-### 2. Initial Setup
-Clone the repository and initialize your environment files:
-```powershell
-# Copy environment configuration files
-Copy-Item .env.example .env
-Copy-Item server/.env.example server/.env
-
-# Install dependencies across all modules
-npm install
-npm install --prefix server
-npm install --prefix client
+```text
+Project/
+├── frontend/          # React + Vite single-page app (UI, routing, API client)
+│   ├── public/
+│   └── src/           # pages/, components/, context/, services/, styles/
+├── backend/           # Express REST API
+│   ├── src/           # routes/, controllers/, middleware/, validators/, config/
+│   ├── test/          # node:test + supertest suites
+│   └── uploads/       # user-uploaded images (git-ignored)
+├── database/
+│   ├── migrations/    # node-pg-migrate schema migrations (run from backend/)
+│   └── seeds/
+├── docs/              # API reference & Postman collection
+├── compose.yaml       # PostgreSQL 16 container (reads root .env)
+└── package.json       # root scripts: dev, test, db:*, frontend:build
 ```
 
-### 3. Start Database, Migrations & Seeds
+---
+
+## 🚀 How to Run the Project Locally
+
+All commands below are run in **PowerShell** from the **project root folder** (the folder that contains `frontend/`, `backend/` and `compose.yaml`) unless stated otherwise.
+
+### Step 0 — Install the prerequisites (once per computer)
+| Tool | Version | Check it with |
+|---|---|---|
+| [Node.js](https://nodejs.org/) | v24 LTS (see `.nvmrc`) | `node -v` |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | latest | `docker -v` |
+| [Git](https://git-scm.com/) | any | `git --version` |
+
+### Step 1 — Create the environment files (once)
 ```powershell
-# 1. Start Dockerized PostgreSQL (exposed on host port 5433)
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+```
+Then open both files and set **the same database password** in each:
+* `.env` → `POSTGRES_PASSWORD=your_password`
+* `backend/.env` → `DATABASE_URL=postgresql://pawpal:your_password@localhost:5433/pawpal_dev`
+
+Also replace `SESSION_SECRET` in `backend/.env` with any long random string.
+
+> If both `.env` files already exist, skip this step.
+
+### Step 2 — Install dependencies (once, and again after pulling new packages)
+```powershell
+npm install
+npm install --prefix backend
+npm install --prefix frontend
+```
+
+### Step 3 — Start Docker Desktop
+Open **Docker Desktop** from the Start menu and wait until it shows **"Engine running"**.
+Check it from PowerShell — this must print a list (even an empty one), not an error:
+```powershell
+docker ps
+```
+
+### Step 4 — Start the PostgreSQL database
+```powershell
 npm run db:up
+```
+This starts PostgreSQL in Docker on **port 5433**. Data is stored in a Docker volume, so it survives restarts.
 
-# 2. Run schema migrations
+### Step 5 — Create the tables and demo data (first run, or after a database reset)
+```powershell
 npm run db:migrate
-
-# 3. Seed demo accounts & sample rescue cases
 npm run db:seed
 ```
+Both commands are safe to run again (the seed skips data that already exists).
 
-### 4. Run the Full Application (One-Command Runner)
-From the project root:
+### Step 6 — Start the application
 ```powershell
 npm run dev
 ```
-* **Frontend:** `http://localhost:5173`
-* **Backend API:** `http://localhost:5000`
-* **Database:** `127.0.0.1:5433`
+This starts **both** servers in one terminal. Wait until you see both of these lines:
+```text
+[BACKEND]  🐾 PawPal Server running on http://localhost:5000
+[FRONTEND] ➜  Local:   http://localhost:5173/
+```
+
+### Step 7 — Open the website
+| What | URL |
+|---|---|
+| **Website (open this one)** | <http://localhost:5173> |
+| Backend health check | <http://localhost:5000/api/health> |
+| Database (for DB tools) | `127.0.0.1:5433`, user `pawpal`, database `pawpal_dev` |
+
+**Demo accounts** (created by `npm run db:seed`):
+| Role | Email | Password |
+|---|---|---|
+| User | `demo@pawpal.com` | `Password123!` |
+| Admin | `admin@pawpal.com` | `Admin123!` |
+
+### Stopping everything
+1. In the terminal running `npm run dev`, press **`Ctrl + C`** (answer `Y` if asked). This frees ports 5173 and 5000.
+2. Stop the database: `npm run db:down` (your data is kept).
+
+### Next time you want to run it
+Only Steps 3, 4 and 6 are needed: start Docker Desktop → `npm run db:up` → `npm run dev`.
+
+### Troubleshooting
+| Problem | Fix |
+|---|---|
+| Frontend opens on **5174** instead of 5173, or backend says **`EADDRINUSE: address already in use :::5000`** | An old copy is still running. Close other terminals running the app, or free the ports with the command below, then run `npm run dev` again. |
+| `failed to connect to the docker API` / `docker ps` errors | Docker Desktop is not running — start it and wait for "Engine running" (Step 3). |
+| `ECONNREFUSED 127.0.0.1:5433` or `password authentication failed` | Run `npm run db:up`, and make sure the password in `.env` and `backend/.env` match (Step 1). |
+| `relation "..." does not exist` | Run `npm run db:migrate`. |
+| Login fails with demo accounts | Run `npm run db:seed`. |
+| `Cannot find module ...` | Re-run the three install commands in Step 2. |
+
+Free ports 5173 / 5174 / 5000 (PowerShell) — stops whatever process is holding them:
+```powershell
+Get-NetTCPConnection -State Listen -LocalPort 5173,5174,5000 -ErrorAction SilentlyContinue |
+  ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+```
+
+### Useful commands
+| Command (from project root) | What it does |
+|---|---|
+| `npm run dev` | Start backend (port 5000) + frontend (port 5173) together |
+| `npm run dev --prefix backend` | Start only the backend |
+| `npm run dev --prefix frontend` | Start only the frontend |
+| `npm test` | Run the backend test suite (database must be running) |
+| `npm run frontend:build` | Production build of the frontend into `frontend/dist` |
+| `npm run db:up` / `npm run db:down` | Start / stop the PostgreSQL container |
+| `npm run db:migrate` | Apply database migrations from `database/migrations` |
+| `npm run db:seed` | Insert demo users, reports, pets and clinics |
 
 ---
 

@@ -195,7 +195,7 @@ export default function PetDetailPage() {
                   width: '160px',
                   height: '160px',
                   borderRadius: '16px',
-                  backgroundColor: '#f3f4f6',
+                  backgroundColor: 'var(--pp-blush-100)',
                   margin: '0 auto',
                   overflow: 'hidden',
                   display: 'flex',

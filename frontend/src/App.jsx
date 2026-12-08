@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -19,11 +19,17 @@ import PetDetailPage from './pages/PetDetailPage';
 import ClinicsDirectoryPage from './pages/ClinicsDirectoryPage';
 import ClinicDetailPage from './pages/ClinicDetailPage';
 
+// Pages that render their own full-width sections (no container wrapper)
+const FULL_BLEED_ROUTES = ['/'];
+
 export default function App() {
+  const { pathname } = useLocation();
+  const fullBleed = FULL_BLEED_ROUTES.includes(pathname);
+
   return (
-    <div className="d-flex flex-column min-vh-100">
+    <div className="pp-app d-flex flex-column min-vh-100">
       <Navbar />
-      <main className="container flex-grow-1 py-4">
+      <main id="main-content" className={`flex-grow-1 ${fullBleed ? '' : 'container py-4 py-lg-5'}`}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />

@@ -75,7 +75,7 @@ export default function HealthRecordModal({
   return (
     <div
       className="modal fade show d-block"
-      style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1050 }}
+      style={{ backgroundColor: 'rgba(43,23,25,0.5)', zIndex: 1050 }}
       tabIndex="-1"
     >
       <div className="modal-dialog modal-dialog-centered">

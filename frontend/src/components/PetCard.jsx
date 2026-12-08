@@ -22,7 +22,7 @@ export default function PetCard({ pet, onDelete }) {
     <div className="col-md-6 col-lg-4 mb-4">
       <div className="card h-100 shadow-sm border-0 position-relative hover-shadow transition-all">
         {/* Pet Image or Placeholder */}
-        <div style={{ height: '200px', backgroundColor: '#f3f4f6', overflow: 'hidden' }} className="rounded-top position-relative">
+        <div style={{ height: '200px', backgroundColor: 'var(--pp-blush-100)', overflow: 'hidden' }} className="rounded-top position-relative">
           {pet.image_url ? (
             <img
               src={pet.image_url}

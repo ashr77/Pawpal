@@ -295,7 +295,8 @@ export default function PetFormPage() {
                 ) : (
                   <div className="input-group mb-2">
                     <input
-                      type="url"
+                      type="text"
+                      inputMode="url"
                       name="image_url"
                       className="form-control"
                       placeholder="https://example.com/pet-photo.jpg"

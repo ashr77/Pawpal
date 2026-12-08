@@ -89,7 +89,7 @@ export default function RemindersWidget({ reminders = [], summary = {}, loading 
                       width: '44px',
                       height: '44px',
                       borderRadius: '50%',
-                      backgroundColor: '#f1f5f9',
+                      backgroundColor: 'var(--pp-blush-100)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

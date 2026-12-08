@@ -11,6 +11,7 @@ export default function ClinicsDirectoryPage() {
   const [search, setSearch] = useState('');
   const [area, setArea] = useState('');
   const [emergencyOnly, setEmergencyOnly] = useState(false);
+  const [resetCount, setResetCount] = useState(0); // bumps to re-fetch after clearing filters
 
   const fetchClinics = async () => {
     setLoading(true);
@@ -34,7 +35,7 @@ export default function ClinicsDirectoryPage() {
 
   useEffect(() => {
     fetchClinics();
-  }, [area, emergencyOnly]);
+  }, [area, emergencyOnly, resetCount]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -45,6 +46,7 @@ export default function ClinicsDirectoryPage() {
     setSearch('');
     setArea('');
     setEmergencyOnly(false);
+    setResetCount((c) => c + 1);
   };
 
   return (

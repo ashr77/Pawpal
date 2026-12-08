@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import UrgencyBadge from '../components/UrgencyBadge';
 import StatusBadge from '../components/StatusBadge';
@@ -9,8 +9,15 @@ export default function ReportsListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Search & Filter State
-  const [search, setSearch] = useState('');
+  // Search & Filter State (keyword can arrive via ?search= from the navbar search)
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get('search') || '';
+  const [search, setSearch] = useState(urlSearch);
+  const [lastUrlSearch, setLastUrlSearch] = useState(urlSearch);
+  if (urlSearch !== lastUrlSearch) {
+    setLastUrlSearch(urlSearch);
+    setSearch(urlSearch);
+  }
   const [area, setArea] = useState('');
   const [animalType, setAnimalType] = useState('All');
   const [reportType, setReportType] = useState('All');
