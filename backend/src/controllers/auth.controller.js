@@ -1,5 +1,28 @@
-const bcrypt = require('bcrypt');
 const db = require('../config/db');
+const authService = require('../services/auth.service');
+
+// Errors with a deliberate status/message (409, 429, 503, ...) are returned as-is.
+function sendAuthError(res, err) {
+  return res.status(err.status).json({ error: err.message });
+}
+
+// Issue a NEW session id on sign-in (prevents session fixation), then store the user.
+function startSession(req, user) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((err) => {
+      if (err) return reject(err);
+      req.session.user = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        phone: user.phone,
+        area: user.area,
+      };
+      return resolve(req.session.user);
+    });
+  });
+}
 
 async function register(req, res, next) {
   try {
@@ -10,33 +33,18 @@ async function register(req, res, next) {
       return res.status(409).json({ error: 'An account with this email address already exists.' });
     }
 
-    const saltRounds = 10;
-    const passwordHash = await bcrypt.hash(password, saltRounds);
+    // local: bcrypt in public.users (original); supabase: also creates the Supabase Auth user
+    const newUser = await authService.registerUser({ name, email, password, phone, area });
 
-    const result = await db.query(
-      `INSERT INTO users (name, email, password_hash, phone, area, role)
-       VALUES ($1, LOWER($2), $3, $4, $5, 'USER')
-       RETURNING id, name, email, phone, area, role, created_at;`,
-      [name, email, passwordHash, phone || '', area || '']
-    );
-
-    const newUser = result.rows[0];
-
-    // Establish session
-    req.session.user = {
-      id: newUser.id,
-      name: newUser.name,
-      email: newUser.email,
-      role: newUser.role,
-      phone: newUser.phone,
-      area: newUser.area,
-    };
+    // Establish session (new session id)
+    await startSession(req, newUser);
 
     return res.status(201).json({
       message: 'Registration successful',
       user: req.session.user,
     });
   } catch (err) {
+    if (err instanceof authService.AuthServiceError) return sendAuthError(res, err);
     next(err);
   }
 }
@@ -45,35 +53,20 @@ async function login(req, res, next) {
   try {
     const { email, password } = req.body;
 
-    const result = await db.query(
-      'SELECT id, name, email, password_hash, phone, area, role FROM users WHERE LOWER(email) = LOWER($1);',
-      [email]
-    );
-
-    if (result.rows.length === 0) {
+    // local: bcrypt check (original); supabase: checked by Supabase Auth
+    const user = await authService.verifyCredentials(email, password);
+    if (!user) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    const user = result.rows[0];
-    const passwordMatch = await bcrypt.compare(password, user.password_hash);
-    if (!passwordMatch) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-
-    req.session.user = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      phone: user.phone,
-      area: user.area,
-    };
+    await startSession(req, user);
 
     return res.json({
       message: 'Login successful',
       user: req.session.user,
     });
   } catch (err) {
+    if (err instanceof authService.AuthServiceError) return sendAuthError(res, err);
     next(err);
   }
 }

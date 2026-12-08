@@ -10,9 +10,15 @@
     "db:migrate:down": "node-pg-migrate -m ../database/migrations down",
     "db:migrate:create": "node-pg-migrate -m ../database/migrations create",
     "db:seed": "node -r dotenv/config src/config/seed.js",
+    "db:migrate:supabase": "node scripts/migrate-supabase.js",
+    "db:import-users:supabase": "node scripts/import-users-to-supabase-auth.js",
+    "db:migrate-uploads:supabase": "node scripts/migrate-uploads-to-supabase.js",
+    "db:copy:supabase": "node scripts/copy-local-to-supabase.js",
+    "db:verify:supabase": "node scripts/verify-migration.js",
     "test": "node --test"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "bcrypt": "^5.1.1",
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.5",

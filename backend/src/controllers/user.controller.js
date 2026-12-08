@@ -1,5 +1,5 @@
-const bcrypt = require('bcrypt');
 const db = require('../config/db');
+const authService = require('../services/auth.service');
 
 async function getProfile(req, res, next) {
   try {
@@ -57,30 +57,21 @@ async function changePassword(req, res, next) {
     const { currentPassword, newPassword } = req.body;
     const userId = req.session.user.id;
 
-    const userRes = await db.query(
-      'SELECT password_hash FROM users WHERE id = $1;',
-      [userId]
-    );
+    // local: bcrypt (original); supabase: Supabase Auth + PawPal hash updated together
+    const outcome = await authService.changePassword(userId, currentPassword, newPassword);
 
-    if (userRes.rows.length === 0) {
+    if (outcome === 'not_found') {
       return res.status(404).json({ error: 'User not found.' });
     }
-
-    const isMatch = await bcrypt.compare(currentPassword, userRes.rows[0].password_hash);
-    if (!isMatch) {
+    if (outcome === 'invalid_current') {
       return res.status(400).json({ error: 'Current password is incorrect.' });
     }
 
-    const saltRounds = 10;
-    const newHash = await bcrypt.hash(newPassword, saltRounds);
-
-    await db.query(
-      'UPDATE users SET password_hash = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2;',
-      [newHash, userId]
-    );
-
     return res.json({ message: 'Password updated successfully.' });
   } catch (err) {
+    if (err instanceof authService.AuthServiceError) {
+      return res.status(err.status).json({ error: err.message });
+    }
     next(err);
   }
 }

@@ -13,6 +13,11 @@
   * In Postman: Ensure cookie storage is enabled.
 * Passwords are securely hashed with `bcrypt`.
 * Input payloads are validated using `zod`.
+* A **new session id** is issued on every successful login/registration (session-fixation protection); the cookie name and flags are unchanged.
+* Authentication backend is selected by `AUTH_PROVIDER` (`local` = bcrypt in PostgreSQL, `supabase` = Supabase Auth). Request/response formats are identical in both modes. In `supabase` mode the auth endpoints can additionally return:
+  * `503` `{ "error": "Authentication service is temporarily unavailable. Please try again shortly." }` when Supabase Auth is unreachable (fails closed).
+  * `429` `{ "error": "Too many login attempts. Please wait a moment and try again." }` when Supabase rate-limits sign-ins.
+* See [SUPABASE.md](SUPABASE.md) for the Supabase setup, switch-over and rollback guide.
 
 ---
 
@@ -255,6 +260,7 @@
 * **Access:** Authenticated (`requireAuth`)
 * **Content-Type:** `multipart/form-data`
 * **Field Name:** `image` (JPEG, PNG, WEBP, GIF; max 5MB)
+* **Validation:** the file's **actual content** must be a JPEG, PNG, WEBP or GIF image (checked from its bytes; the browser-supplied name and MIME type are not trusted). The stored file extension always matches the detected format (e.g. a PNG named `photo.jpg` is stored as `.png`).
 * **Success Response (201 Created):**
 ```json
 {
@@ -263,6 +269,13 @@
   "filename": "img-1731131796-a1b2c3.jpg"
 }
 ```
+* **`imageUrl` format depends on `STORAGE_DRIVER`** (use it as-is, e.g. as an `<img src>`):
+  * `local` (default): `/uploads/<filename>`, served from `backend/uploads` (image files only, with `X-Content-Type-Options: nosniff` and a sandboxing CSP).
+  * `supabase`: `/api/images/<uploader-user-id>/<filename>`, served from the private Supabase bucket via [12.1](#121-view-stored-image).
+* **Error Responses:**
+  * `400` `{ "error": "Only JPEG, PNG, WEBP, and GIF images are allowed." }` (wrong type or content is not a real image)
+  * `400` `{ "error": "File size exceeds maximum allowed limit of 5MB." }`
+  * `401` when not logged in
 
 ---
 
@@ -797,3 +810,23 @@
   }
 }
 ```
+
+---
+
+## 12. Protected Image Storage (Supabase Storage)
+
+### 12.1 View Stored Image
+* **Method:** `GET`
+* **Endpoint:** `/images/:owner/:file` (the full path is exactly the `imageUrl` returned by `/upload`)
+* **Access:** Depends on where the image is used:
+
+| Image | Who can view |
+|---|---|
+| Rescue report image | Everyone, including logged-out visitors (reports are public), when uploaded by the report's reporter or an admin |
+| Pet image | The pet's owner and admins |
+| Uploaded but not yet used | The uploader and admins |
+| `legacy/...` (old uploads no record referenced) | Admins only |
+
+* **Success Response:** `302 Found` redirecting to a signed Supabase Storage URL that expires after **5 minutes** (`Cache-Control: private`). Browsers follow this automatically for `<img src>`.
+* **Error Responses:** `401` (not logged in, not public), `403` (logged in, no permission), `404` (invalid key or image does not exist).
+* **Notes:** The bucket is private; images are never served from a public URL. Works whenever Supabase is configured, regardless of `STORAGE_DRIVER`, so images uploaded in `supabase` mode stay viewable after switching back to `local`.

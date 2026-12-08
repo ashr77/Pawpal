@@ -1,0 +1,22 @@
+*   [33mb1f373d[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Merge pull request #2 from ashr77/feature/03-pet-health-clinics
+[31m|[m[32m\[m  
+[31m|[m * [33m4309404[m[33m ([m[1;31morigin/feature/03-pet-health-clinics[m[33m)[m feat(health): implement Phase 3 pet profiles, health records, reminders, and clinics directory
+[31m|[m[31m/[m  
+*   [33m00a624a[m Merge pull request #1 from ashr77/feature/02-rescue-volunteers
+[33m|[m[34m\[m  
+[33m|[m * [33m58d03fb[m[33m ([m[1;31morigin/feature/02-rescue-volunteers[m[33m)[m test(rescue): add automated Phase 2 test suite and update API documentation
+[33m|[m * [33m35f2493[m feat(ui): implement interactive rescue search, timeline view, volunteer modal, and activity dashboards
+[33m|[m * [33mc7634db[m feat(rescue): implement search, emergency priority sorting, timeline, and volunteer coordination APIs
+[33m|[m * [33m0dc13aa[m feat(db): add rescue_updates and help_offers schema migration with indexes
+[33m|[m[33m/[m  
+*   [33m39a971c[m Merge branch 'feature/01-foundation-auth' into main
+[35m|[m[36m\[m  
+[35m|[m * [33m4e3b2a1[m[33m ([m[1;31morigin/feature/01-foundation-auth[m[33m)[m docs: add Mermaid ERD, architecture diagrams, root runner, and Postman collection
+[35m|[m * [33m85a9328[m feat(auth): implement secure password change endpoint and profile form
+* [36m|[m [33m0a67043[m Merge branch 'feature/01-foundation-auth' into main
+[1;31m|[m[36m\[m[36m|[m 
+[1;31m|[m * [33m0157898[m feat(upload): implement direct image upload with multer, size validation, and live preview
+* [1;32m|[m [33mfa57304[m Merge branch 'feature/01-foundation-auth' into main
+[1;33m|[m[1;32m\[m[1;32m|[m 
+[1;33m|[m * [33mccee0a8[m test(db): add end-to-end database integration test verifying seed data and session flows
+[1;33m|[m * [33m5165a48[m test(auth): add authentication, authorization, and validation test suite

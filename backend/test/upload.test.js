@@ -4,6 +4,7 @@ const request = require('supertest');
 const fs = require('fs');
 const path = require('path');
 const app = require('../src/app');
+const { PNG } = require('./helpers/images');
 
 describe('Image Upload Suite (Multer)', () => {
   const agent = request.agent(app);
@@ -24,7 +25,7 @@ describe('Image Upload Suite (Multer)', () => {
     assert.equal(loginRes.status, 200);
 
     // 2. Upload image buffer
-    const testImageBuffer = Buffer.from('fake-png-content');
+    const testImageBuffer = PNG; // real PNG bytes: uploads are validated by content (Phase 4)
     const uploadRes = await agent
       .post('/api/upload')
       .attach('image', testImageBuffer, 'cat.png');

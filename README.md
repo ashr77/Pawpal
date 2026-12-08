@@ -3,7 +3,7 @@
 **Course:** CSE-4113: Internet Programming Lab  
 **Department:** Computer Science and Engineering, University of Dhaka  
 **Team:** QuadrupleA  
-**Technology Stack:** PostgreSQL, Express.js, React.js (Vite), Node.js (PERN Stack)
+**Technology Stack:** PostgreSQL, Express.js, React.js (Vite), Node.js (PERN Stack) + Supabase (hosted PostgreSQL, Auth, Storage)
 
 ---
 
@@ -20,15 +20,19 @@ flowchart TD
     Proxy["Vite Dev Reverse Proxy (/api, /uploads)"]
     Server["Express.js REST API Backend<br/>Port: 5000"]
     Middleware["Middlewares<br/>(Helmet, CORS, Sessions, Zod, Multer)"]
-    DB[("PostgreSQL 16 Database<br/>Host Port: 5433 | Container: 5432")]
-    Storage[("Local Uploads Storage<br/>/backend/uploads")]
+    DB[("Supabase PostgreSQL<br/>(session pooler, SSL)<br/>fallback: local Docker PostgreSQL 16")]
+    Auth[("Supabase Auth<br/>fallback: bcrypt in PostgreSQL")]
+    Storage[("Supabase Storage (private bucket)<br/>fallback: /backend/uploads")]
 
     Client -->|HTTP Requests| Proxy
     Proxy -->|Forward /api & /uploads| Server
     Server --> Middleware
     Middleware -->|Parameterized Queries via pg| DB
-    Middleware -->|Save Animal Photos| Storage
+    Middleware -->|Check passwords| Auth
+    Middleware -->|Save / serve animal photos| Storage
 ```
+
+The frontend only talks to the Express API; it never receives Supabase keys. Which backend is used is set in `backend/.env` (see the **Supabase (current setup)** section).
 
 ---
 
@@ -160,11 +164,13 @@ Project/
 ├── backend/           # Express REST API
 │   ├── src/           # routes/, controllers/, middleware/, validators/, config/
 │   ├── test/          # node:test + supertest suites
-│   └── uploads/       # user-uploaded images (git-ignored)
+│   ├── scripts/       # Supabase migration, copy, verify, image & user import tools
+│   ├── certs/         # Supabase CA certificate (public, used for verified SSL)
+│   └── uploads/       # user-uploaded images (git-ignored; local storage fallback)
 ├── database/
 │   ├── migrations/    # node-pg-migrate schema migrations (run from backend/)
 │   └── seeds/
-├── docs/              # API reference & Postman collection
+├── docs/              # API reference, Postman collection, Supabase guide (SUPABASE.md)
 ├── compose.yaml       # PostgreSQL 16 container (reads root .env)
 └── package.json       # root scripts: dev, test, db:*, frontend:build
 ```
@@ -173,13 +179,21 @@ Project/
 
 ## 🚀 How to Run the Project Locally
 
-All commands below are run in **PowerShell** from the **project root folder** (the folder that contains `frontend/`, `backend/` and `compose.yaml`) unless stated otherwise.
+All commands below are run in **PowerShell** (e.g. the VS Code terminal) from the **project root folder** (the folder that contains `frontend/`, `backend/` and `compose.yaml`) unless stated otherwise.
+
+### ⚡ Quick start (current setup: Supabase)
+PawPal now runs on **Supabase** (database, login and image storage), so **Docker is not needed**:
+1. Make sure `backend/.env` contains the Supabase settings (see the **Supabase (current setup)** section). The values are secret: ask the project owner, never commit them.
+2. Install dependencies once: `npm install`, `npm install --prefix backend`, `npm install --prefix frontend`
+3. Start: `npm run dev`, then open <http://localhost:5173>. Stop with **`Ctrl + C`**.
+
+An internet connection is required. The step-by-step guide below is for the **local database mode** (Docker), which remains available as a fallback.
 
 ### Step 0 — Install the prerequisites (once per computer)
 | Tool | Version | Check it with |
 |---|---|---|
 | [Node.js](https://nodejs.org/) | v24 LTS (see `.nvmrc`) | `node -v` |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | latest | `docker -v` |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) (local database mode only) | latest | `docker -v` |
 | [Git](https://git-scm.com/) | any | `git --version` |
 
 ### Step 1 — Create the environment files (once)
@@ -201,6 +215,8 @@ npm install
 npm install --prefix backend
 npm install --prefix frontend
 ```
+
+> **Steps 3–5 are only for the local database mode.** With Supabase, go straight to Step 6.
 
 ### Step 3 — Start Docker Desktop
 Open **Docker Desktop** from the Start menu and wait until it shows **"Engine running"**.
@@ -237,9 +253,9 @@ This starts **both** servers in one terminal. Wait until you see both of these l
 |---|---|
 | **Website (open this one)** | <http://localhost:5173> |
 | Backend health check | <http://localhost:5000/api/health> |
-| Database (for DB tools) | `127.0.0.1:5433`, user `pawpal`, database `pawpal_dev` |
+| Database (for DB tools) | Supabase: Dashboard → Table Editor / SQL Editor. Local mode: `127.0.0.1:5433`, user `pawpal`, database `pawpal_dev` |
 
-**Demo accounts** (created by `npm run db:seed`):
+**Demo accounts** (present in both Supabase and the local database):
 | Role | Email | Password |
 |---|---|---|
 | User | `demo@pawpal.com` | `Password123!` |
@@ -247,10 +263,11 @@ This starts **both** servers in one terminal. Wait until you see both of these l
 
 ### Stopping everything
 1. In the terminal running `npm run dev`, press **`Ctrl + C`** (answer `Y` if asked). This frees ports 5173 and 5000.
-2. Stop the database: `npm run db:down` (your data is kept).
+2. Local database mode only: stop the database with `npm run db:down` (your data is kept).
 
 ### Next time you want to run it
-Only Steps 3, 4 and 6 are needed: start Docker Desktop → `npm run db:up` → `npm run dev`.
+* **Supabase (current):** just `npm run dev`.
+* **Local database mode:** start Docker Desktop → `npm run db:up` → `npm run dev`.
 
 ### Troubleshooting
 | Problem | Fix |
@@ -261,6 +278,8 @@ Only Steps 3, 4 and 6 are needed: start Docker Desktop → `npm run db:up` → `
 | `relation "..." does not exist` | Run `npm run db:migrate`. |
 | Login fails with demo accounts | Run `npm run db:seed`. |
 | `Cannot find module ...` | Re-run the three install commands in Step 2. |
+| `DATABASE_URL points to Supabase but DATABASE_SSL is not "true"` | Set `DATABASE_SSL=true` in `backend/.env`. |
+| Login returns **503** "Authentication service is temporarily unavailable" | Supabase is unreachable: check the internet connection and the Supabase project status (free projects pause after a week of inactivity; resume it in the dashboard). |
 
 Free ports 5173 / 5174 / 5000 (PowerShell) — stops whatever process is holding them:
 ```powershell
@@ -274,11 +293,29 @@ Get-NetTCPConnection -State Listen -LocalPort 5173,5174,5000 -ErrorAction Silent
 | `npm run dev` | Start backend (port 5000) + frontend (port 5173) together |
 | `npm run dev --prefix backend` | Start only the backend |
 | `npm run dev --prefix frontend` | Start only the frontend |
-| `npm test` | Run the backend test suite (database must be running) |
+| `npm test` | Run the backend test suite. ⚠️ It writes test data into the database in `DATABASE_URL`; never run it against Supabase (see Testing Suite) |
 | `npm run frontend:build` | Production build of the frontend into `frontend/dist` |
 | `npm run db:up` / `npm run db:down` | Start / stop the PostgreSQL container |
 | `npm run db:migrate` | Apply database migrations from `database/migrations` |
 | `npm run db:seed` | Insert demo users, reports, pets and clinics |
+
+---
+
+## ☁️ Supabase (current setup)
+Since **8 Dec 2026** PawPal runs on **Supabase PostgreSQL, Auth and Storage** (project region: Seoul, `ap-northeast-2`), while Express remains the API. Existing users, reports, pets, health records, clinics and images were migrated with the same ids and passwords. Everything is controlled from `backend/.env`:
+
+| Setting | Supabase (current) | Local fallback |
+|---|---|---|
+| `DATABASE_URL` / `DATABASE_SSL` | Supabase session pooler URL (port 5432) / `true` | local Docker URL / `false` |
+| `DATABASE_SSL_CA` | `certs/supabase-ca.crt` (verifies the server certificate) | ignored |
+| `AUTH_PROVIDER` | `supabase` (Supabase Auth) | `local` (bcrypt in PostgreSQL) |
+| `STORAGE_DRIVER` | `supabase` (private bucket, images served via `/api/images/...`) | `local` (`backend/uploads`) |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DATABASE_URL` | required (secret, never commit) | not needed |
+
+* **Security:** Row Level Security on every table, private storage bucket, public sign-ups disabled, SSL enforced. The frontend never receives Supabase keys; the service-role key stays in `backend/.env`.
+* **Switch back to local:** set `DATABASE_URL` to the `LOCAL_DATABASE_URL` value, `DATABASE_SSL=false`, `AUTH_PROVIDER=local`, `STORAGE_DRIVER=local`, start Docker (`npm run db:up`) and restart the app.
+* Helper scripts (run in `backend/`): `db:migrate:supabase`, `db:copy:supabase`, `db:verify:supabase`, `db:migrate-uploads:supabase`, `db:import-users:supabase`.
+* **Full guide** (configuration, security model, migration runbook, rollback): [docs/SUPABASE.md](docs/SUPABASE.md).
 
 ---
 
@@ -287,7 +324,12 @@ Execute the automated test suite (Unit, Validation, Database Integration, File U
 ```powershell
 npm test
 ```
-*All 67 automated tests run across your local environment covering Phase 1, Phase 2, and Phase 3 with 100% pass rate.*
+*122 automated tests (Phases 1–3 plus the Supabase integration: storage, protected images, Supabase Auth with mocks, upload security, session security and migration-script safety checks) pass with a 100% pass rate.*
+
+> ⚠️ The tests create users, reports and pets in the database that `DATABASE_URL` points to. Now that `backend/.env` points to **Supabase**, run them against the **local** database instead (Docker running, PowerShell):
+> ```powershell
+> $env:DATABASE_URL = '<your LOCAL_DATABASE_URL value>'; $env:DATABASE_SSL = 'false'; $env:AUTH_PROVIDER = 'local'; $env:STORAGE_DRIVER = 'local'; npm test
+> ```
 
 ---
 

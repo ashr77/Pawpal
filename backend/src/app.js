@@ -14,8 +14,18 @@ const uploadRoutes = require('./routes/upload.routes');
 const petRoutes = require('./routes/pet.routes');
 const reminderRoutes = require('./routes/reminder.routes');
 const clinicRoutes = require('./routes/clinic.routes');
+const imageRoutes = require('./routes/image.routes');
 
 const app = express();
+
+// In production, never sign session cookies with a missing, placeholder or short secret.
+const PLACEHOLDER_SECRETS = ['dev_secret_replace_in_env', 'replace_with_a_random_32_byte_secret'];
+if (process.env.NODE_ENV === 'production') {
+  const secret = process.env.SESSION_SECRET || '';
+  if (secret.length < 32 || PLACEHOLDER_SECRETS.includes(secret)) {
+    throw new Error('SESSION_SECRET must be a random value of at least 32 characters in production.');
+  }
+}
 
 // Security and middleware
 app.use(
@@ -32,8 +42,21 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploaded files statically
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Serve uploaded files statically: image files only, never rendered as documents.
+// (Older uploads could carry any extension, e.g. .html; those are no longer served.)
+const UPLOADED_IMAGE_EXT = /\.(jpe?g|png|gif|webp)$/i;
+app.use(
+  '/uploads',
+  (req, res, next) => {
+    if (!UPLOADED_IMAGE_EXT.test(req.path)) {
+      return res.status(404).json({ error: 'Endpoint not found' });
+    }
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "default-src 'none'; sandbox");
+    return next();
+  },
+  express.static(path.join(__dirname, '../uploads'))
+);
 
 // PostgreSQL-backed Session
 app.use(
@@ -69,6 +92,7 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/pets', petRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/clinics', clinicRoutes);
+app.use('/api/images', imageRoutes);
 
 // 404 handler
 app.use((req, res) => {
