@@ -2,6 +2,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminRoute from './components/AdminRoute';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -18,6 +19,9 @@ import PetFormPage from './pages/PetFormPage';
 import PetDetailPage from './pages/PetDetailPage';
 import ClinicsDirectoryPage from './pages/ClinicsDirectoryPage';
 import ClinicDetailPage from './pages/ClinicDetailPage';
+import KnowledgeHubPage from './pages/KnowledgeHubPage';
+import ArticleDetailPage from './pages/ArticleDetailPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 
 // Pages that render their own full-width sections (no container wrapper)
 const FULL_BLEED_ROUTES = ['/'];
@@ -38,6 +42,16 @@ export default function App() {
           <Route path="/reports/:id" element={<ReportDetailPage />} />
           <Route path="/clinics" element={<ClinicsDirectoryPage />} />
           <Route path="/clinics/:id" element={<ClinicDetailPage />} />
+          <Route path="/guides" element={<KnowledgeHubPage />} />
+          <Route path="/guides/:id" element={<ArticleDetailPage />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminDashboardPage />
+              </AdminRoute>
+            }
+          />
           
           {/* Protected Routes */}
           <Route
@@ -82,6 +96,14 @@ export default function App() {
           />
           <Route
             path="/reports/new"
+            element={
+              <ProtectedRoute>
+                <CreateReportPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/reports/:id/edit"
             element={
               <ProtectedRoute>
                 <CreateReportPage />

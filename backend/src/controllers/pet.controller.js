@@ -35,7 +35,7 @@ async function createPet(req, res, next) {
       additional_information = '',
     } = req.body;
 
-    const dob = date_of_birth && date_of_birth.trim() !== '' ? date_of_birth : null;
+    const dob = date_of_birth || null; // validator normalised '' to null
 
     const query = `
       INSERT INTO pets 
@@ -117,9 +117,7 @@ async function updatePet(req, res, next) {
       additional_information = pet.additional_information,
     } = req.body;
 
-    const dob = date_of_birth !== undefined
-      ? (date_of_birth && date_of_birth.trim() !== '' ? date_of_birth : null)
-      : pet.date_of_birth;
+    const dob = date_of_birth !== undefined ? date_of_birth : pet.date_of_birth;
 
     const updateQuery = `
       UPDATE pets

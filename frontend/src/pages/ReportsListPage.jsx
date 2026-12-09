@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import UrgencyBadge from '../components/UrgencyBadge';
 import StatusBadge from '../components/StatusBadge';
+import VerifiedBadge from '../components/VerifiedBadge';
 
 export default function ReportsListPage() {
   const [reports, setReports] = useState([]);
@@ -93,6 +94,7 @@ export default function ReportsListPage() {
               <input
                 type="text"
                 className="form-control border-start-0"
+                aria-label="Search rescue reports by keyword"
                 placeholder="Search by keywords (e.g., puppy injured, Dhanmondi, bleeding, stray cat)..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -116,6 +118,7 @@ export default function ReportsListPage() {
               <input
                 type="text"
                 className="form-control border-start-0"
+                aria-label="Filter by area"
                 placeholder="Filter by area / neighborhood..."
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
@@ -128,8 +131,9 @@ export default function ReportsListPage() {
         <div className="row g-2 align-items-center">
           {/* Urgency Filter */}
           <div className="col-6 col-sm-4 col-md-2">
-            <label className="form-label small fw-semibold text-muted mb-1">Urgency</label>
+            <label htmlFor="reportslist-urgency" className="form-label small fw-semibold text-muted mb-1">Urgency</label>
             <select
+                  id="reportslist-urgency"
               className="form-select form-select-sm"
               value={urgency}
               onChange={(e) => setUrgency(e.target.value)}
@@ -143,8 +147,9 @@ export default function ReportsListPage() {
 
           {/* Status Filter */}
           <div className="col-6 col-sm-4 col-md-2">
-            <label className="form-label small fw-semibold text-muted mb-1">Status</label>
+            <label htmlFor="reportslist-status" className="form-label small fw-semibold text-muted mb-1">Status</label>
             <select
+                  id="reportslist-status"
               className="form-select form-select-sm"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
@@ -158,8 +163,9 @@ export default function ReportsListPage() {
 
           {/* Animal Category */}
           <div className="col-6 col-sm-4 col-md-2">
-            <label className="form-label small fw-semibold text-muted mb-1">Animal</label>
+            <label htmlFor="reportslist-animal" className="form-label small fw-semibold text-muted mb-1">Animal</label>
             <select
+                  id="reportslist-animal"
               className="form-select form-select-sm"
               value={animalType}
               onChange={(e) => setAnimalType(e.target.value)}
@@ -174,8 +180,9 @@ export default function ReportsListPage() {
 
           {/* Report Type */}
           <div className="col-6 col-sm-4 col-md-2">
-            <label className="form-label small fw-semibold text-muted mb-1">Report Type</label>
+            <label htmlFor="reportslist-report-type" className="form-label small fw-semibold text-muted mb-1">Report Type</label>
             <select
+                  id="reportslist-report-type"
               className="form-select form-select-sm"
               value={reportType}
               onChange={(e) => setReportType(e.target.value)}
@@ -191,8 +198,9 @@ export default function ReportsListPage() {
 
           {/* Sorting Switcher */}
           <div className="col-8 col-sm-5 col-md-3">
-            <label className="form-label small fw-semibold text-muted mb-1">Sort Order</label>
+            <label htmlFor="reportslist-sort-order" className="form-label small fw-semibold text-muted mb-1">Sort Order</label>
             <select
+                  id="reportslist-sort-order"
               className="form-select form-select-sm fw-semibold"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
@@ -299,7 +307,10 @@ export default function ReportsListPage() {
 
                   {/* Card Footer Actions */}
                   <div className="mt-2 pt-2 border-top d-flex justify-content-between align-items-center">
-                    <StatusBadge status={report.status} />
+                    <span className="d-inline-flex gap-1 flex-wrap">
+                      <StatusBadge status={report.status} />
+                      <VerifiedBadge status={report.verification_status} />
+                    </span>
                     <Link to={`/reports/${report.id}`} className="btn btn-outline-dark btn-sm fw-semibold">
                       View Case &rarr;
                     </Link>

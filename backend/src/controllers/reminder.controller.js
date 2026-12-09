@@ -1,12 +1,18 @@
 const { pool } = require('../config/db');
+const { todayInBusinessZone, classifyDueDate, BUSINESS_TIME_ZONE } = require('../utils/dates');
 
-// GET /api/reminders - Automated Health Reminders Engine for user's owned pets
+// GET /api/reminders - Automated Health Reminders Engine for user's owned pets (FR-16)
+//
+// "Today" is the calendar date in Asia/Dhaka, computed in Node and used for every
+// comparison. The database server's own CURRENT_DATE (UTC on Supabase) is never used,
+// so a reminder cannot flip category between 00:00 and 06:00 Dhaka time.
 async function getReminders(req, res, next) {
   try {
     const userId = req.session.user.id;
+    const today = todayInBusinessZone();
 
     const query = `
-      SELECT 
+      SELECT
         phr.id,
         phr.pet_id,
         phr.record_category,
@@ -18,32 +24,27 @@ async function getReminders(req, res, next) {
         p.name AS pet_name,
         p.animal_type,
         p.breed AS pet_breed,
-        p.image_url AS pet_image_url,
-        CAST((phr.next_due_date - CURRENT_DATE) AS INTEGER) AS days_until_due,
-        CASE 
-          WHEN phr.next_due_date < CURRENT_DATE THEN 'Overdue'
-          WHEN phr.next_due_date = CURRENT_DATE THEN 'Due Today'
-          WHEN phr.next_due_date <= (CURRENT_DATE + 7) THEN 'Upcoming'
-          ELSE 'Future'
-        END AS reminder_status
+        p.image_url AS pet_image_url
       FROM pet_health_records phr
       JOIN pets p ON phr.pet_id = p.id
       WHERE p.owner_id = $1 AND phr.next_due_date IS NOT NULL
-      ORDER BY phr.next_due_date ASC;
+      ORDER BY phr.next_due_date ASC, phr.created_at ASC;
     `;
 
     const result = await pool.query(query, [userId]);
-    const allRecords = result.rows.map(r => ({
-      ...r,
-      days_until_due: parseInt(r.days_until_due, 10),
-    }));
+    const allRecords = result.rows.map((r) => {
+      const { status, days } = classifyDueDate(r.next_due_date, today);
+      return { ...r, days_until_due: days, reminder_status: status };
+    });
 
-    const overdue = allRecords.filter(r => r.reminder_status === 'Overdue');
-    const dueToday = allRecords.filter(r => r.reminder_status === 'Due Today');
-    const upcoming = allRecords.filter(r => r.reminder_status === 'Upcoming');
-    const activeReminders = allRecords.filter(r => r.reminder_status !== 'Future');
+    const overdue = allRecords.filter((r) => r.reminder_status === 'Overdue');
+    const dueToday = allRecords.filter((r) => r.reminder_status === 'Due Today');
+    const upcoming = allRecords.filter((r) => r.reminder_status === 'Upcoming');
+    const activeReminders = allRecords.filter((r) => r.reminder_status !== 'Future');
 
     res.json({
+      today,
+      timeZone: BUSINESS_TIME_ZONE,
       reminders: activeReminders,
       allReminders: allRecords,
       overdue,

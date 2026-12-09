@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const { pool } = require('./db');
+const { seedArticles } = require('./seed-articles');
 
 async function seed() {
   const client = await pool.connect();
@@ -150,6 +151,11 @@ async function seed() {
       );
       console.log('✅ Sample veterinary clinics in Dhaka inserted.');
     }
+
+    // Knowledge Hub example articles (FR-17); inserts only articles that are missing.
+    const adminRow = await client.query("SELECT id FROM users WHERE email = 'admin@pawpal.com';");
+    const articleCount = await seedArticles(client, adminRow.rows[0] ? adminRow.rows[0].id : null);
+    console.log('✅ Knowledge Hub articles inserted: ' + articleCount);
 
     await client.query('COMMIT');
     console.log('✅ Seeding completed successfully!');

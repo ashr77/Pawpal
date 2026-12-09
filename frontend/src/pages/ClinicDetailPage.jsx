@@ -95,17 +95,24 @@ export default function ClinicDetailPage() {
                   </a>
                 </div>
 
+                {/* FR-13: optional fields are shown as "Not available" instead of being hidden or guessed. */}
                 <div className="mb-3">
                   <span className="text-muted small d-block">Operating Schedule:</span>
-                  <strong className="text-dark">{clinic.opening_hours}</strong>
+                  {clinic.opening_hours ? (
+                    <strong className="text-dark">{clinic.opening_hours}</strong>
+                  ) : (
+                    <span className="text-muted fst-italic">Not available</span>
+                  )}
                 </div>
 
-                {clinic.approximate_cost && (
-                  <div className="mb-3">
-                    <span className="text-muted small d-block">Approximate Consultation Fee:</span>
+                <div className="mb-3">
+                  <span className="text-muted small d-block">Approximate Consultation Fee:</span>
+                  {clinic.approximate_cost ? (
                     <strong className="text-success fs-5">{clinic.approximate_cost}</strong>
-                  </div>
-                )}
+                  ) : (
+                    <span className="text-muted fst-italic">Not available</span>
+                  )}
+                </div>
 
                 <div className="pt-3 border-top mt-auto">
                   <span className="text-muted small d-block mb-1">Location Details:</span>
@@ -122,6 +129,9 @@ export default function ClinicDetailPage() {
               </p>
 
               <div className="row g-2 mb-4">
+                {serviceList.length === 0 && (
+                  <div className="col-12 text-muted fst-italic">Not available</div>
+                )}
                 {serviceList.map((service, index) => (
                   <div key={index} className="col-sm-6">
                     <div className="p-2 border rounded bg-white shadow-xs d-flex align-items-center gap-2">

@@ -48,8 +48,9 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit}>
             <div className="mb-3">
-              <label className="form-label fw-semibold">Email Address</label>
+              <label htmlFor="login-email-address" className="form-label fw-semibold">Email Address</label>
               <input
+                  id="login-email-address"
                 type="email"
                 required
                 className="form-control"
@@ -60,8 +61,9 @@ export default function LoginPage() {
             </div>
 
             <div className="mb-3">
-              <label className="form-label fw-semibold">Password</label>
+              <label htmlFor="login-password" className="form-label fw-semibold">Password</label>
               <input
+                  id="login-password"
                 type="password"
                 required
                 className="form-control"

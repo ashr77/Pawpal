@@ -55,10 +55,22 @@ describe('Auth & Validation Suite (Member 1)', () => {
         animal_type: 'Cat',
         location: 'Road 27, Dhanmondi',
         description: 'Kitten stuck on tree with injured leg',
+        animal_condition: 'Injured front leg', // required by FR-04 (official spec)
         contact_information: '01800000000',
         urgency: 'Critical',
       });
       assert.equal(result.success, true);
+    });
+
+    test('rejects rescue report input without a condition (FR-04)', () => {
+      const result = createReportSchema.safeParse({
+        report_type: 'Injured',
+        animal_type: 'Cat',
+        location: 'Road 27, Dhanmondi',
+        description: 'Kitten stuck on tree with injured leg',
+        contact_information: '01800000000',
+      });
+      assert.equal(result.success, false);
     });
 
     test('rejects short new password in changePasswordSchema', () => {

@@ -244,7 +244,7 @@ describe('Supabase Auth mode (Phase 3)', () => {
       assert.equal(adminLogin.body.user.role, 'ADMIN');
 
       const report = await reporter.post('/api/reports').send({
-        report_type: 'Stray', animal_type: 'Dog', location: 'Uttara, Dhaka',
+        report_type: 'Stray', animal_type: 'Dog', location: 'Uttara, Dhaka', animal_condition: 'Limping',
         description: 'Role check report', contact_information: '01700000002',
       });
       assert.equal(report.status, 201);

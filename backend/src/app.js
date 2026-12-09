@@ -15,6 +15,8 @@ const petRoutes = require('./routes/pet.routes');
 const reminderRoutes = require('./routes/reminder.routes');
 const clinicRoutes = require('./routes/clinic.routes');
 const imageRoutes = require('./routes/image.routes');
+const articleRoutes = require('./routes/article.routes');
+const adminRoutes = require('./routes/admin.routes');
 
 const app = express();
 
@@ -93,6 +95,10 @@ app.use('/api/pets', petRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/clinics', clinicRoutes);
 app.use('/api/images', imageRoutes);
+app.use('/api/articles', articleRoutes.articles);
+app.use('/api/article-categories', articleRoutes.categories);
+app.get('/api/knowledge-hub', require('./controllers/article.controller').hubInfo);
+app.use('/api/admin', adminRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -101,6 +107,11 @@ app.use((req, res) => {
 
 // Centralized error handling
 app.use((err, req, res, next) => {
+  // Malformed ids in the URL (e.g. /api/pets/not-a-uuid): PostgreSQL "invalid text
+  // representation". Answer like a missing record instead of a 500.
+  if (err && err.code === '22P02') {
+    return res.status(404).json({ error: 'Requested record was not found.' });
+  }
   console.error('Unhandled server error:', err);
   const status = err.status || 500;
   const message = process.env.NODE_ENV === 'production' 

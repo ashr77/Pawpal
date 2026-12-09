@@ -124,8 +124,9 @@ export default function ProfilePage() {
 
           <form onSubmit={handleProfileSubmit}>
             <div className="mb-3">
-              <label className="form-label fw-semibold">Email Address (Fixed)</label>
+              <label htmlFor="profile-email-address-fixed" className="form-label fw-semibold">Email Address (Fixed)</label>
               <input
+                  id="profile-email-address-fixed"
                 type="text"
                 disabled
                 className="form-control bg-light"
@@ -134,8 +135,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="mb-3">
-              <label className="form-label fw-semibold">Full Name *</label>
+              <label htmlFor="profile-full-name" className="form-label fw-semibold">Full Name *</label>
               <input
+                  id="profile-full-name"
                 type="text"
                 required
                 className="form-control"
@@ -145,8 +147,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="mb-3">
-              <label className="form-label fw-semibold">Contact Phone</label>
+              <label htmlFor="profile-contact-phone" className="form-label fw-semibold">Contact Phone</label>
               <input
+                  id="profile-contact-phone"
                 type="text"
                 className="form-control"
                 placeholder="e.g. 017xxxxxxxx"
@@ -156,8 +159,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="mb-4">
-              <label className="form-label fw-semibold">General Area / District</label>
+              <label htmlFor="profile-general-area-district" className="form-label fw-semibold">General Area / District</label>
               <input
+                  id="profile-general-area-district"
                 type="text"
                 className="form-control"
                 placeholder="e.g. Mirpur, Dhaka"
@@ -190,8 +194,9 @@ export default function ProfilePage() {
 
           <form onSubmit={handlePasswordSubmit}>
             <div className="mb-3">
-              <label className="form-label fw-semibold">Current Password *</label>
+              <label htmlFor="profile-current-password" className="form-label fw-semibold">Current Password *</label>
               <input
+                  id="profile-current-password"
                 type="password"
                 required
                 className="form-control"
@@ -202,8 +207,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="mb-3">
-              <label className="form-label fw-semibold">New Password *</label>
+              <label htmlFor="profile-new-password" className="form-label fw-semibold">New Password *</label>
               <input
+                  id="profile-new-password"
                 type="password"
                 required
                 className="form-control"
@@ -214,8 +220,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="mb-4">
-              <label className="form-label fw-semibold">Confirm New Password *</label>
+              <label htmlFor="profile-confirm-new-password" className="form-label fw-semibold">Confirm New Password *</label>
               <input
+                  id="profile-confirm-new-password"
                 type="password"
                 required
                 className="form-control"

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import UrgencyBadge from './UrgencyBadge';
 import StatusBadge from './StatusBadge';
+import VerifiedBadge from './VerifiedBadge';
 import Icon, { PawGlyph } from './ui/Icon';
 
 function formatDate(value) {
@@ -59,7 +60,10 @@ export default function ReportCard({ report }) {
         </div>
 
         <div className="pp-report-card__footer">
-          <StatusBadge status={report.status} />
+          <span className="d-inline-flex gap-1 flex-wrap">
+            <StatusBadge status={report.status} />
+            {report.verification_status && <VerifiedBadge status={report.verification_status} />}
+          </span>
           <span className="pp-report-card__meta">
             {report.reporter_name ? `${report.reporter_name} · ` : ''}
             {formatDate(report.created_at)}

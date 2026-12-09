@@ -98,6 +98,7 @@
 
 .pp-nav__link {
   position: relative;
+  white-space: nowrap;
   padding: 0.5rem 0.85rem;
   font-size: 0.9rem;
   font-weight: 500;
@@ -105,6 +106,18 @@
   text-decoration: none;
   border-radius: 999px;
   transition: color 0.2s var(--pp-ease), background-color 0.2s var(--pp-ease);
+}
+
+/* Phase 4 added Care Guides (+ Admin for admins): keep labels on one line on laptop widths. */
+@media (max-width: 1399.98px) {
+  .pp-nav {
+    margin-left: 0.5rem;
+    gap: 0;
+  }
+  .pp-nav__link {
+    padding: 0.5rem 0.55rem;
+    font-size: 0.86rem;
+  }
 }
 
 .pp-nav__link:hover {
@@ -1056,4 +1069,12 @@
   border-top: 1px solid var(--pp-border-strong);
   font-size: 0.8rem;
   color: var(--pp-muted);
+}
+
+/* Phones: Bootstrap .g-5 gutters (3rem) are wider than the container padding and caused
+   horizontal scrolling at 360px. Use the standard gutter on small screens. */
+@media (max-width: 575.98px) {
+  .row.g-5 {
+    --bs-gutter-x: 1.5rem;
+  }
 }

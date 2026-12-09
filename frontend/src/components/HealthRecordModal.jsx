@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { todayISO, toISODate } from '../utils/dates';
 
 export default function HealthRecordModal({
   show,
@@ -10,7 +11,7 @@ export default function HealthRecordModal({
   const [formData, setFormData] = useState({
     record_category: 'Vaccination',
     item_name: '',
-    administered_date: new Date().toISOString().split('T')[0],
+    administered_date: todayISO(),
     next_due_date: '',
     notes: '',
   });
@@ -22,19 +23,15 @@ export default function HealthRecordModal({
       setFormData({
         record_category: initialData.record_category || 'Vaccination',
         item_name: initialData.item_name || '',
-        administered_date: initialData.administered_date
-          ? initialData.administered_date.split('T')[0]
-          : '',
-        next_due_date: initialData.next_due_date
-          ? initialData.next_due_date.split('T')[0]
-          : '',
+        administered_date: toISODate(initialData.administered_date),
+        next_due_date: toISODate(initialData.next_due_date),
         notes: initialData.notes || '',
       });
     } else {
       setFormData({
         record_category: 'Vaccination',
         item_name: '',
-        administered_date: new Date().toISOString().split('T')[0],
+        administered_date: todayISO(),
         next_due_date: '',
         notes: '',
       });
@@ -77,6 +74,9 @@ export default function HealthRecordModal({
       className="modal fade show d-block"
       style={{ backgroundColor: 'rgba(43,23,25,0.5)', zIndex: 1050 }}
       tabIndex="-1"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Health record form"
     >
       <div className="modal-dialog modal-dialog-centered">
         <div className="modal-content shadow-lg border-0">
@@ -98,10 +98,11 @@ export default function HealthRecordModal({
 
               {/* Record Category */}
               <div className="mb-3">
-                <label className="form-label fw-semibold">
+                <label htmlFor="healthrecord-record-category" className="form-label fw-semibold">
                   Record Category <span className="text-danger">*</span>
                 </label>
                 <select
+                  id="healthrecord-record-category"
                   name="record_category"
                   className="form-select"
                   value={formData.record_category}
@@ -116,10 +117,11 @@ export default function HealthRecordModal({
 
               {/* Item Name */}
               <div className="mb-3">
-                <label className="form-label fw-semibold">
+                <label htmlFor="healthrecord-item-name" className="form-label fw-semibold">
                   Item / Treatment Name <span className="text-danger">*</span>
                 </label>
                 <input
+                  id="healthrecord-item-name"
                   type="text"
                   name="item_name"
                   className="form-control"
@@ -133,10 +135,11 @@ export default function HealthRecordModal({
               <div className="row">
                 {/* Administered Date */}
                 <div className="col-md-6 mb-3">
-                  <label className="form-label fw-semibold">
+                  <label htmlFor="hr-administered" className="form-label fw-semibold">
                     Administered Date <span className="text-danger">*</span>
                   </label>
                   <input
+                    id="hr-administered"
                     type="date"
                     name="administered_date"
                     className="form-control"
@@ -148,12 +151,14 @@ export default function HealthRecordModal({
 
                 {/* Next Due Date */}
                 <div className="col-md-6 mb-3">
-                  <label className="form-label fw-semibold">
+                  <label htmlFor="hr-next-due" className="form-label fw-semibold">
                     Next Due Date <span className="text-muted small">(for Reminders)</span>
                   </label>
                   <input
+                    id="hr-next-due"
                     type="date"
                     name="next_due_date"
+                    min={formData.administered_date || undefined}
                     className="form-control"
                     value={formData.next_due_date}
                     onChange={handleChange}
@@ -166,8 +171,9 @@ export default function HealthRecordModal({
 
               {/* Notes */}
               <div className="mb-3">
-                <label className="form-label fw-semibold">Notes / Veterinarian Details</label>
+                <label htmlFor="healthrecord-notes" className="form-label fw-semibold">Notes / Veterinarian Details</label>
                 <textarea
+                  id="healthrecord-notes"
                   name="notes"
                   rows="3"
                   className="form-control"

@@ -2,31 +2,14 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import HealthRecordModal from '../components/HealthRecordModal';
+import { ageFrom, daysUntil, toISODate } from '../utils/dates';
 
-function calculateAge(dobString) {
-  if (!dobString) return 'Age unknown';
-  const birth = new Date(dobString);
-  const now = new Date();
-  const diffMonths = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
-  
-  if (diffMonths < 1) return 'Less than 1 month';
-  if (diffMonths < 12) return `${diffMonths} month${diffMonths > 1 ? 's' : ''} old`;
-  const years = Math.floor(diffMonths / 12);
-  const remainingMonths = diffMonths % 12;
-  return remainingMonths > 0
-    ? `${years} yr${years > 1 ? 's' : ''} ${remainingMonths} mo`
-    : `${years} year${years > 1 ? 's' : ''} old`;
-}
+// Shared helpers: business-time-zone (Asia/Dhaka) "today", no UTC shift, same rules as the backend.
+const calculateAge = (dobString) => ageFrom(dobString);
 
 function getDueDateBadge(dueDateString) {
   if (!dueDateString) return null;
-  const dueDate = new Date(dueDateString);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  dueDate.setHours(0, 0, 0, 0);
-
-  const diffTime = dueDate.getTime() - today.getTime();
-  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+  const diffDays = daysUntil(dueDateString);
 
   if (diffDays < 0) {
     return (
@@ -341,13 +324,13 @@ export default function PetDetailPage() {
                           {rec.item_name}
                         </td>
                         <td className="text-muted small">
-                          {rec.administered_date ? rec.administered_date.split('T')[0] : '—'}
+                          {rec.administered_date ? toISODate(rec.administered_date) : '—'}
                         </td>
                         <td>
                           {rec.next_due_date ? (
                             <div className="d-flex align-items-center gap-2">
                               <span className="small fw-semibold">
-                                {rec.next_due_date.split('T')[0]}
+                                {toISODate(rec.next_due_date)}
                               </span>
                               {getDueDateBadge(rec.next_due_date)}
                             </div>
@@ -364,6 +347,7 @@ export default function PetDetailPage() {
                               onClick={() => handleOpenEditModal(rec)}
                               className="btn btn-outline-secondary"
                               title="Edit Record"
+                              aria-label={`Edit record ${rec.item_name}`}
                             >
                               ✏️
                             </button>
@@ -371,6 +355,7 @@ export default function PetDetailPage() {
                               onClick={() => handleDeleteRecord(rec.id, rec.item_name)}
                               className="btn btn-outline-danger"
                               title="Delete Record"
+                              aria-label={`Delete record ${rec.item_name}`}
                             >
                               🗑️
                             </button>

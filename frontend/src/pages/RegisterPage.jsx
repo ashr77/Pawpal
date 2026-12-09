@@ -54,8 +54,9 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit}>
             <div className="mb-3">
-              <label className="form-label fw-semibold">Full Name *</label>
+              <label htmlFor="register-name" className="form-label fw-semibold">Full Name *</label>
               <input
+                  id="register-name"
                 type="text"
                 name="name"
                 required
@@ -67,8 +68,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="mb-3">
-              <label className="form-label fw-semibold">Email Address *</label>
+              <label htmlFor="register-email" className="form-label fw-semibold">Email Address *</label>
               <input
+                  id="register-email"
                 type="email"
                 name="email"
                 required
@@ -80,8 +82,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="mb-3">
-              <label className="form-label fw-semibold">Password *</label>
+              <label htmlFor="register-password" className="form-label fw-semibold">Password *</label>
               <input
+                  id="register-password"
                 type="password"
                 name="password"
                 required
@@ -94,8 +97,9 @@ export default function RegisterPage() {
 
             <div className="row mb-3">
               <div className="col-md-6">
-                <label className="form-label fw-semibold">Phone Number</label>
+                <label htmlFor="register-phone" className="form-label fw-semibold">Phone Number</label>
                 <input
+                  id="register-phone"
                   type="text"
                   name="phone"
                   className="form-control"
@@ -105,8 +109,9 @@ export default function RegisterPage() {
                 />
               </div>
               <div className="col-md-6">
-                <label className="form-label fw-semibold">General Area</label>
+                <label htmlFor="register-area" className="form-label fw-semibold">General Area</label>
                 <input
+                  id="register-area"
                   type="text"
                   name="area"
                   className="form-control"

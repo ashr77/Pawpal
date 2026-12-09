@@ -8,6 +8,7 @@ const EXPLORE = [
   { to: '/reports', label: 'Rescue Feed' },
   { to: '/reports/new', label: 'Report an Animal' },
   { to: '/clinics', label: 'Vet Directory' },
+  { to: '/guides', label: 'Care Guides' },
 ];
 
 const ACCOUNT = [

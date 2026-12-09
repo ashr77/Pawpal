@@ -37,7 +37,11 @@ async function main() {
     dryRun: process.argv.includes('--dry-run'),
     log: () => {}, // keep output to the summary below (no connection details)
   });
-  console.log(applied.length ? `Applied: ${applied.map((m) => m.name).join(', ')}` : 'No new migrations. Database is up to date.');
+  const dry = process.argv.includes('--dry-run');
+  const names = applied.map((m) => m.name).join(', ');
+  // In --dry-run mode nothing is executed: the migration SQL and the pgmigrations insert are skipped.
+  if (!applied.length) console.log('No new migrations. Database is up to date.');
+  else console.log(dry ? `DRY RUN (nothing changed). Would apply: ${names}` : `Applied: ${names}`);
 }
 
 main().catch((err) => {

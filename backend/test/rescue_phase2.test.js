@@ -175,7 +175,10 @@ describe('Phase 2: Advanced Rescue Management & Volunteer Coordination Suite', (
       assert.equal(unauthRes.status, 401);
     });
 
-    test('allows report owner to retrieve incoming offers with contact details', async () => {
+    // Updated for FR-11 AC-03 (official spec): only contact details the volunteer chose
+    // to share are shown. This offer was sent without a contact number, so none may appear,
+    // and the volunteer's profile email/phone must never be exposed.
+    test('allows report owner to retrieve incoming offers without unshared contact details', async () => {
       const res = await reporterAgent.get(`/api/reports/${createdReportId}/offers`);
       assert.equal(res.status, 200);
       assert.ok(Array.isArray(res.body.offers));
@@ -183,7 +186,9 @@ describe('Phase 2: Advanced Rescue Management & Volunteer Coordination Suite', (
       assert.ok(offer, 'Created offer should be present in incoming offers list');
       assert.equal(offer.help_type, 'Transportation');
       assert.ok(offer.volunteer_name);
-      assert.ok(offer.volunteer_email);
+      assert.equal(offer.contact_phone, null);
+      assert.equal(offer.volunteer_email, undefined);
+      assert.equal(offer.volunteer_phone, undefined);
     });
 
     test('allows report owner to accept an incoming assistance offer', async () => {

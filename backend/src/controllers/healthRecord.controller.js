@@ -56,7 +56,8 @@ async function createHealthRecord(req, res, next) {
       notes = '',
     } = req.body;
 
-    const dueDate = next_due_date && next_due_date.trim() !== '' ? next_due_date : null;
+    // Validator already normalised '' to null and checked real calendar dates.
+    const dueDate = next_due_date || null;
 
     const query = `
       INSERT INTO pet_health_records
@@ -106,9 +107,15 @@ async function updateHealthRecord(req, res, next) {
       notes = existing.notes,
     } = req.body;
 
-    const dueDate = next_due_date !== undefined
-      ? (next_due_date && next_due_date.trim() !== '' ? next_due_date : null)
-      : existing.next_due_date;
+    // undefined = keep the stored value; null = cleared (validator normalised '' to null).
+    const dueDate = next_due_date !== undefined ? next_due_date : existing.next_due_date;
+
+    if (dueDate && dueDate < administered_date) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        details: [{ field: 'next_due_date', message: 'Next due date cannot be earlier than the date given' }],
+      });
+    }
 
     const updateQuery = `
       UPDATE pet_health_records

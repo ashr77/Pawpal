@@ -8,6 +8,7 @@ const PRIMARY_LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/reports', label: 'Rescue Feed', end: true },
   { to: '/clinics', label: 'Vet Directory' },
+  { to: '/guides', label: 'Care Guides' },
 ];
 
 const AUTH_LINKS = [{ to: '/pets', label: 'My Pets' }];
@@ -71,7 +72,9 @@ export default function Navbar() {
   const menuRef = useRef(null);
 
   const isAdmin = user?.role === 'ADMIN';
-  const links = user ? [...PRIMARY_LINKS, ...AUTH_LINKS] : PRIMARY_LINKS;
+  const links = user
+    ? [...PRIMARY_LINKS, ...AUTH_LINKS, ...(isAdmin ? [{ to: '/admin', label: 'Admin' }] : [])]
+    : PRIMARY_LINKS;
 
   // Close menus whenever the route changes (state adjusted during render, per React docs)
   const routeKey = location.pathname + location.search;
@@ -149,7 +152,8 @@ export default function Navbar() {
         </nav>
 
         <div className="pp-header__actions">
-          <SearchForm className="d-none d-xl-flex" inputId="pp-search-desktop" />
+          {/* Shown from 1400px: with Care Guides (+ Admin) in the nav there is no room below that. */}
+          <SearchForm className="d-none d-xxl-flex" inputId="pp-search-desktop" />
 
           {user ? (
             <>

@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { apiRequest } from '../services/api';
+import { todayISO } from '../utils/dates';
 
 export default function PetFormPage() {
   const { id } = useParams();
@@ -177,10 +178,11 @@ export default function PetFormPage() {
             <div className="row g-3">
               {/* Pet Name */}
               <div className="col-md-6">
-                <label className="form-label fw-semibold">
+                <label htmlFor="petform-name" className="form-label fw-semibold">
                   Pet Name <span className="text-danger">*</span>
                 </label>
                 <input
+                  id="petform-name"
                   type="text"
                   name="name"
                   className="form-control"
@@ -193,10 +195,11 @@ export default function PetFormPage() {
 
               {/* Animal Type */}
               <div className="col-md-6">
-                <label className="form-label fw-semibold">
+                <label htmlFor="petform-animal-type" className="form-label fw-semibold">
                   Animal Type <span className="text-danger">*</span>
                 </label>
                 <select
+                  id="petform-animal-type"
                   name="animal_type"
                   className="form-select"
                   value={formData.animal_type}
@@ -213,8 +216,9 @@ export default function PetFormPage() {
 
               {/* Breed */}
               <div className="col-md-6">
-                <label className="form-label fw-semibold">Breed / Variety</label>
+                <label htmlFor="petform-breed" className="form-label fw-semibold">Breed / Variety</label>
                 <input
+                  id="petform-breed"
                   type="text"
                   name="breed"
                   className="form-control"
@@ -226,8 +230,9 @@ export default function PetFormPage() {
 
               {/* Gender */}
               <div className="col-md-6">
-                <label className="form-label fw-semibold">Gender</label>
+                <label htmlFor="petform-gender" className="form-label fw-semibold">Gender</label>
                 <select
+                  id="petform-gender"
                   name="gender"
                   className="form-select"
                   value={formData.gender}
@@ -241,10 +246,12 @@ export default function PetFormPage() {
 
               {/* Date of Birth */}
               <div className="col-md-6">
-                <label className="form-label fw-semibold">
+                <label htmlFor="petform-date-of-birth" className="form-label fw-semibold">
                   Date of Birth <span className="text-muted small">(or Approximate)</span>
                 </label>
                 <input
+                  id="petform-date-of-birth"
+                  max={todayISO()}
                   type="date"
                   name="date_of_birth"
                   className="form-control"
@@ -255,7 +262,7 @@ export default function PetFormPage() {
 
               {/* Photograph Upload Section */}
               <div className="col-12">
-                <label className="form-label fw-semibold">Pet Photograph</label>
+                <span className="form-label fw-semibold d-block">Pet Photograph</span>
                 <div className="btn-group w-100 mb-2">
                   <button
                     type="button"
@@ -280,6 +287,7 @@ export default function PetFormPage() {
                       ref={fileInputRef}
                       className="form-control"
                       accept="image/*"
+                      aria-label="Pet photograph file"
                       onChange={handleFileChange}
                     />
                     {previewUrl && (
@@ -333,10 +341,11 @@ export default function PetFormPage() {
 
               {/* Additional Information */}
               <div className="col-12">
-                <label className="form-label fw-semibold">
+                <label htmlFor="petform-additional-information" className="form-label fw-semibold">
                   Additional Information / Care Notes
                 </label>
                 <textarea
+                  id="petform-additional-information"
                   name="additional_information"
                   rows="3"
                   className="form-control"

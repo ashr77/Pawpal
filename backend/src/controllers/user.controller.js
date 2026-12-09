@@ -96,6 +96,7 @@ async function getMyReports(req, res, next) {
         r.urgency,
         r.status,
         r.verification_status,
+        r.is_hidden,
         r.created_at,
         r.updated_at,
         (SELECT COUNT(*)::int FROM help_offers h WHERE h.report_id = r.id) AS offers_count,
@@ -124,16 +125,21 @@ async function getMyOffers(req, res, next) {
         h.volunteer_id,
         h.help_type,
         h.message,
+        h.contact_phone,
         h.status AS offer_status,
         h.created_at,
-        r.animal_type,
-        r.report_type,
-        r.location,
-        r.urgency,
-        r.status AS report_status,
-        r.image_url,
-        u.name AS reporter_name,
-        u.phone AS reporter_phone
+        r.is_hidden AS report_hidden,
+        -- Details of a moderator-hidden report are not shown to volunteers.
+        CASE WHEN r.is_hidden THEN NULL ELSE r.animal_type END AS animal_type,
+        CASE WHEN r.is_hidden THEN NULL ELSE r.report_type END AS report_type,
+        CASE WHEN r.is_hidden THEN NULL ELSE r.location END AS location,
+        CASE WHEN r.is_hidden THEN NULL ELSE r.urgency END AS urgency,
+        CASE WHEN r.is_hidden THEN NULL ELSE r.status END AS report_status,
+        CASE WHEN r.is_hidden THEN NULL ELSE r.image_url END AS image_url,
+        CASE WHEN r.is_hidden THEN NULL ELSE u.name END AS reporter_name,
+        -- The coordination contact the reporter published on the report,
+        -- never the reporter's private profile phone.
+        CASE WHEN r.is_hidden THEN NULL ELSE r.contact_information END AS reporter_contact
       FROM help_offers h
       JOIN rescue_reports r ON h.report_id = r.id
       JOIN users u ON r.reporter_id = u.id

@@ -19,7 +19,8 @@
     "pretest": "node scripts/test-db.js up && node scripts/test-db.js prepare",
     "test:db:up": "node scripts/test-db.js up",
     "test:db:prepare": "node scripts/test-db.js prepare",
-    "test:db:down": "node scripts/test-db.js down"
+    "test:db:down": "node scripts/test-db.js down",
+    "start:e2e": "node --require ./test/setup/test-env.js src/server.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -34,6 +35,7 @@
     "node-pg-migrate": "^7.9.1",
     "pawpal": "file:..",
     "pg": "^8.13.3",
+    "sharp": "^0.34.4",
     "zod": "^3.24.2"
   },
   "devDependencies": {

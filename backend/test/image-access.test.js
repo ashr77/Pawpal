@@ -21,6 +21,7 @@ describe('Protected images via /api/images (Supabase Phase 2)', () => {
   let ownerId;
   let petImageUrl;
   let reportImageUrl;
+  let reportWithImageId;
   let unreferencedImageUrl;
 
   const register = async (agent, label) => {
@@ -103,6 +104,7 @@ describe('Protected images via /api/images (Supabase Phase 2)', () => {
       report_type: 'Injured',
       animal_type: 'Dog',
       location: 'Dhanmondi, Dhaka',
+      animal_condition: 'Bleeding paw',
       description: 'Injured dog near the lake',
       contact_information: '01700000000',
       image_url: reportImageUrl,
@@ -114,6 +116,18 @@ describe('Protected images via /api/images (Supabase Phase 2)', () => {
     expectRedirect(await anon().get(reportImageUrl), key);
     expectRedirect(await other.get(reportImageUrl), key);
     expectRedirect(await owner.get(reportImageUrl), key);
+    reportWithImageId = report.body.report.id;
+  });
+
+  test('FR-18: a moderator-hidden report image is no longer public; restore makes it public again', async () => {
+    const key = reportImageUrl.replace('/api/images/', '');
+    assert.equal((await admin.patch(`/api/admin/reports/${reportWithImageId}/hide`)).status, 200);
+    assert.equal((await anon().get(reportImageUrl)).status, 401);
+    assert.equal((await other.get(reportImageUrl)).status, 403);
+    expectRedirect(await owner.get(reportImageUrl), key); // uploader keeps access
+    expectRedirect(await admin.get(reportImageUrl), key);
+    assert.equal((await admin.patch(`/api/admin/reports/${reportWithImageId}/restore`)).status, 200);
+    expectRedirect(await anon().get(reportImageUrl), key);
   });
 
   test("another user cannot make someone else's pet image public by putting it in their own report", async () => {
@@ -121,6 +135,7 @@ describe('Protected images via /api/images (Supabase Phase 2)', () => {
       report_type: 'Found',
       animal_type: 'Cat',
       location: 'Gulshan, Dhaka',
+      animal_condition: 'Unknown',
       description: 'Trying to expose a private image',
       contact_information: '01700000001',
       image_url: petImageUrl,

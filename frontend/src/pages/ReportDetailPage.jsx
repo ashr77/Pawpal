@@ -1,15 +1,17 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import UrgencyBadge from '../components/UrgencyBadge';
 import StatusBadge from '../components/StatusBadge';
 import ReportTimeline from '../components/ReportTimeline';
 import VolunteerOfferModal from '../components/VolunteerOfferModal';
+import VerifiedBadge from '../components/VerifiedBadge';
 
 export default function ReportDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const location = useLocation();
 
   const [report, setReport] = useState(null);
   const [timelineUpdates, setTimelineUpdates] = useState([]);
@@ -20,7 +22,8 @@ export default function ReportDetailPage() {
   // Modals & form state
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
+  const [statusMsg, setStatusMsg] = useState(location.state?.flash || '');
+  const [adminBusy, setAdminBusy] = useState(false);
 
   const isOwner = user && report && user.id === report.reporter_id;
   const isAdmin = user && user.role === 'ADMIN';
@@ -67,20 +70,35 @@ export default function ReportDetailPage() {
     try {
       setUpdatingStatus(true);
       setStatusMsg('');
-      const res = await apiRequest(`/api/reports/${id}/status`, {
+      await apiRequest(`/api/reports/${id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status: newStatus }),
       });
-      setReport(res.report);
+      // Reload everything: the status response lacks joined fields such as reporter_name.
+      await loadReportData();
       setStatusMsg(`Case status successfully changed to ${newStatus}.`);
-
-      // Refresh timeline after status transition
-      const timelineData = await apiRequest(`/api/reports/${id}/updates`);
-      setTimelineUpdates(timelineData.updates || []);
     } catch (err) {
       alert(err.message || 'Failed to update status.');
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  // Administrator shortcuts (the full tools are on the Admin dashboard).
+  const handleAdminAction = async (path, body, confirmText) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    try {
+      setAdminBusy(true);
+      const res = await apiRequest(`/api/admin/reports/${id}/${path}`, {
+        method: 'PATCH',
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      setStatusMsg(res.message);
+      await loadReportData();
+    } catch (err) {
+      alert(err.message || 'Action failed.');
+    } finally {
+      setAdminBusy(false);
     }
   };
 
@@ -126,6 +144,7 @@ export default function ReportDetailPage() {
   }
 
   const isResolved = report.status === 'Resolved';
+  const canEdit = isAdmin || (isOwner && !isResolved);
 
   return (
     <div className="my-4">
@@ -153,6 +172,14 @@ export default function ReportDetailPage() {
         </div>
       )}
 
+      {report.is_hidden && (
+        <div className="alert alert-warning" role="status">
+          <strong>Hidden by a moderator.</strong> This report is not visible to the public
+          {report.hidden_at ? ` (since ${new Date(report.hidden_at).toLocaleString()})` : ''}. Only the reporter and
+          administrators can see it.
+        </div>
+      )}
+
       <div className="row g-4">
         {/* Left Column: Report Details & Timeline */}
         <div className="col-lg-8">
@@ -162,9 +189,16 @@ export default function ReportDetailPage() {
                 <span className="badge bg-light text-dark border me-2 fs-6">
                   {report.animal_type} • {report.report_type}
                 </span>
-                <UrgencyBadge urgency={report.urgency} />
+                <UrgencyBadge urgency={report.urgency} showSource />
               </div>
-              <StatusBadge status={report.status} />
+              <div className="d-flex gap-2 align-items-center flex-wrap">
+                <StatusBadge status={report.status} />
+                {canEdit && (
+                  <Link to={`/reports/${report.id}/edit`} className="btn btn-sm btn-outline-primary fw-semibold">
+                    ✏️ Edit Report
+                  </Link>
+                )}
+              </div>
             </div>
 
             <h2 className="fw-bold mb-3">{report.location}</h2>
@@ -251,12 +285,14 @@ export default function ReportDetailPage() {
                         </p>
                       )}
 
+                      {/* FR-11: only a contact number the volunteer chose to share is shown. */}
                       <div className="bg-white p-2 rounded border small mb-2">
-                        <strong>Contact Volunteer:</strong> 📞{' '}
-                        <a href={`tel:${offer.volunteer_phone}`} className="me-3">
-                          {offer.volunteer_phone || 'N/A'}
-                        </a>
-                        ✉️ <a href={`mailto:${offer.volunteer_email}`}>{offer.volunteer_email}</a>
+                        <strong>Contact shared by volunteer:</strong>{' '}
+                        {offer.contact_phone ? (
+                          <a href={`tel:${offer.contact_phone}`}>📞 {offer.contact_phone}</a>
+                        ) : (
+                          <span className="text-muted fst-italic">No contact number shared</span>
+                        )}
                       </div>
 
                       {/* Reporter Actions on Offer */}
@@ -346,30 +382,24 @@ export default function ReportDetailPage() {
             <h5 className="fw-bold border-bottom pb-2 mb-3">Rescue Coordination</h5>
 
             <div className="mb-3">
-              <label className="text-muted small d-block">Reported By</label>
+              <span className="text-muted small d-block">Reported By</span>
               <div className="fw-semibold">{report.reporter_name}</div>
             </div>
 
             <div className="mb-3">
-              <label className="text-muted small d-block">Reporter Contact</label>
+              <span className="text-muted small d-block">Reporter Contact</span>
               <div className="fw-bold text-primary fs-5">{report.contact_information}</div>
             </div>
 
             <div className="mb-3">
-              <label className="text-muted small d-block">Reported At</label>
+              <span className="text-muted small d-block">Reported At</span>
               <div>{new Date(report.created_at).toLocaleString()}</div>
             </div>
 
             <div className="mb-3">
-              <label className="text-muted small d-block">Admin Verification</label>
+              <span className="text-muted small d-block">Admin Verification</span>
               <div>
-                <span
-                  className={`badge ${
-                    report.verification_status === 'Verified' ? 'bg-success' : 'bg-secondary'
-                  }`}
-                >
-                  {report.verification_status}
-                </span>
+                <VerifiedBadge status={report.verification_status} />
               </div>
             </div>
 
@@ -400,6 +430,37 @@ export default function ReportDetailPage() {
               )}
             </div>
           </div>
+
+          {isAdmin && (
+            <div className="card shadow-sm border-0 p-4 mb-4 bg-light">
+              <h5 className="fw-bold border-bottom pb-2 mb-3">🛡️ Administrator</h5>
+              <div className="d-flex flex-column gap-2">
+                {report.verification_status === 'Verified' ? (
+                  <button type="button" className="btn btn-sm btn-outline-secondary" disabled={adminBusy}
+                    onClick={() => handleAdminAction('verification', { verification_status: 'Unverified' })}>
+                    Mark as Unverified
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-sm btn-success" disabled={adminBusy}
+                    onClick={() => handleAdminAction('verification', { verification_status: 'Verified' })}>
+                    ✔ Mark as Verified
+                  </button>
+                )}
+                {report.is_hidden ? (
+                  <button type="button" className="btn btn-sm btn-outline-primary" disabled={adminBusy}
+                    onClick={() => handleAdminAction('restore', null, 'Restore this report to public view?')}>
+                    Restore to public view
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-sm btn-outline-danger" disabled={adminBusy}
+                    onClick={() => handleAdminAction('hide', null, 'Hide this report from public view? Its contents are kept and it can be restored later.')}>
+                    Hide from public view
+                  </button>
+                )}
+                <Link to="/admin" className="small text-center">Open Admin Dashboard</Link>
+              </div>
+            </div>
+          )}
 
           <Link to="/reports" className="btn btn-outline-secondary w-100">
             &larr; Back to Rescue Feed

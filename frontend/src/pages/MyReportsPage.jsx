@@ -93,6 +93,9 @@ export default function MyReportsPage() {
                   </div>
 
                   <h5 className="card-title fw-bold text-truncate mb-1">{report.location}</h5>
+                  {report.is_hidden && (
+                    <div className="small text-danger fw-semibold mb-1">Hidden by a moderator (not public)</div>
+                  )}
                   <p className="card-text text-muted small flex-grow-1 mb-3">
                     {report.description.length > 100
                       ? `${report.description.substring(0, 100)}...`
@@ -112,12 +115,19 @@ export default function MyReportsPage() {
 
                   <div className="d-flex justify-content-between align-items-center pt-2 border-top">
                     <StatusBadge status={report.status} />
-                    <Link
-                      to={`/reports/${report.id}`}
-                      className="btn btn-sm btn-primary fw-semibold"
-                    >
-                      Manage Case &rarr;
-                    </Link>
+                    <span className="d-flex gap-1">
+                      {report.status !== 'Resolved' && (
+                        <Link to={`/reports/${report.id}/edit`} className="btn btn-sm btn-outline-primary">
+                          Edit
+                        </Link>
+                      )}
+                      <Link
+                        to={`/reports/${report.id}`}
+                        className="btn btn-sm btn-primary fw-semibold"
+                      >
+                        Manage Case &rarr;
+                      </Link>
+                    </span>
                   </div>
                 </div>
 

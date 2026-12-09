@@ -1,19 +1,8 @@
 import { Link } from 'react-router-dom';
+import { ageFrom } from '../utils/dates';
 
-function calculateAge(dobString) {
-  if (!dobString) return 'Age unknown';
-  const birth = new Date(dobString);
-  const now = new Date();
-  const diffMonths = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
-  
-  if (diffMonths < 1) return 'Less than 1 month';
-  if (diffMonths < 12) return `${diffMonths} month${diffMonths > 1 ? 's' : ''} old`;
-  const years = Math.floor(diffMonths / 12);
-  const remainingMonths = diffMonths % 12;
-  return remainingMonths > 0
-    ? `${years} yr${years > 1 ? 's' : ''} ${remainingMonths} mo`
-    : `${years} year${years > 1 ? 's' : ''} old`;
-}
+// Shared helper: age from a YYYY-MM-DD birth date without time-zone shifts.
+const calculateAge = (dobString) => ageFrom(dobString);
 
 export default function PetCard({ pet, onDelete }) {
   const ageDisplay = calculateAge(pet.date_of_birth);

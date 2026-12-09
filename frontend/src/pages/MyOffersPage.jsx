@@ -83,13 +83,25 @@ export default function MyOffersPage() {
 
                 <div className="card-body d-flex flex-column">
                   <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="badge bg-light text-dark border">
-                      {offer.animal_type} • {offer.report_type}
-                    </span>
-                    <UrgencyBadge urgency={offer.urgency} />
+                    {offer.report_hidden ? (
+                      <span className="badge bg-secondary">Unavailable</span>
+                    ) : (
+                      <>
+                        <span className="badge bg-light text-dark border">
+                          {offer.animal_type} • {offer.report_type}
+                        </span>
+                        <UrgencyBadge urgency={offer.urgency} />
+                      </>
+                    )}
                   </div>
 
-                  <h5 className="card-title fw-bold text-truncate mb-1">{offer.location}</h5>
+                  <h5 className="card-title fw-bold text-truncate mb-1">
+                    {offer.report_hidden ? (
+                      <span className="text-muted fst-italic">Report removed by a moderator</span>
+                    ) : (
+                      offer.location
+                    )}
+                  </h5>
 
                   {offer.message && (
                     <div className="bg-light p-2 rounded small text-muted fst-italic mb-3">
@@ -99,23 +111,31 @@ export default function MyOffersPage() {
 
                   <div className="mt-auto pt-2 border-top">
                     <div className="small text-muted mb-2">
-                      <strong>Report Status:</strong> <StatusBadge status={offer.report_status} />
+                      <strong>Report Status:</strong>{' '}
+                      {offer.report_hidden ? 'Unavailable' : <StatusBadge status={offer.report_status} />}
                     </div>
                     <div className="small text-muted mb-3">
-                      <strong>Reporter:</strong> {offer.reporter_name}
-                      {offer.offer_status === 'Accepted' && offer.reporter_phone && (
+                      <strong>Reporter:</strong> {offer.report_hidden ? 'Unavailable' : offer.reporter_name}
+                      {offer.offer_status === 'Accepted' && offer.reporter_contact && (
                         <div>
-                          📞 <strong>Contact:</strong> {offer.reporter_phone}
+                          📞 <strong>Contact:</strong> {offer.reporter_contact}
+                        </div>
+                      )}
+                      {offer.contact_phone && (
+                        <div>
+                          You shared: <strong>{offer.contact_phone}</strong>
                         </div>
                       )}
                     </div>
 
-                    <Link
-                      to={`/reports/${offer.report_id}`}
-                      className="btn btn-outline-dark btn-sm w-100 fw-semibold"
-                    >
-                      View Rescue Report &rarr;
-                    </Link>
+                    {!offer.report_hidden && (
+                      <Link
+                        to={`/reports/${offer.report_id}`}
+                        className="btn btn-outline-dark btn-sm w-100 fw-semibold"
+                      >
+                        View Rescue Report &rarr;
+                      </Link>
+                    )}
                   </div>
                 </div>
 

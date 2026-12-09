@@ -38,7 +38,8 @@ export default function ClinicCard({ clinic }) {
 
           <div className="small mb-3 text-secondary">
             <div>
-              <strong>Opening Hours:</strong> {clinic.opening_hours}
+              <strong>Opening Hours:</strong>{' '}
+              {clinic.opening_hours || <span className="fst-italic">Not available</span>}
             </div>
             {clinic.approximate_cost && (
               <div>

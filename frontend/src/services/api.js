@@ -18,7 +18,11 @@ export async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const errorMsg = data.error || (data.details ? data.details.map(d => d.message).join(', ') : 'Request failed');
+    // Prefer the field-level validation messages over the generic "Validation failed".
+    const detailMsg = Array.isArray(data.details) && data.details.length
+      ? data.details.map((d) => d.message).join(' ')
+      : '';
+    const errorMsg = (data.error === 'Validation failed' && detailMsg) || data.error || detailMsg || 'Request failed';
     const error = new Error(errorMsg);
     error.status = response.status;
     error.data = data;

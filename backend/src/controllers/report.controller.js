@@ -1,5 +1,17 @@
 const db = require('../config/db');
 
+const isAdmin = (user) => Boolean(user && user.role === 'ADMIN');
+
+/**
+ * Visibility rule for a single report (FR-05 / FR-18):
+ * hidden reports are visible only to administrators and to their own reporter.
+ * Everyone else gets the same 404 as for a report that does not exist.
+ */
+function canViewReport(report, user) {
+  if (!report.is_hidden) return true;
+  return Boolean(user && (isAdmin(user) || user.id === report.reporter_id));
+}
+
 /**
  * Create a new rescue report (Phase 1 + automatic initial timeline entry)
  */
@@ -79,12 +91,13 @@ async function getAllReports(req, res, next) {
       sort = 'emergency',
     } = req.query;
 
-    const conditions = [];
+    // The public feed never includes moderator-hidden reports (FR-05 AC-03, FR-07 AC-01).
+    const conditions = ['r.is_hidden = false'];
     const params = [];
     let paramIndex = 1;
 
     // 1. Keyword search (across location, description, animal_condition, animal_type)
-    if (search && search.trim() !== '') {
+    if (typeof search === 'string' && search.trim() !== '') {
       conditions.push(`(
         r.location ILIKE $${paramIndex} OR 
         r.description ILIKE $${paramIndex} OR 
@@ -96,7 +109,7 @@ async function getAllReports(req, res, next) {
     }
 
     // 2. Area / location filter
-    if (area && area.trim() !== '') {
+    if (typeof area === 'string' && area.trim() !== '') {
       conditions.push(`r.location ILIKE $${paramIndex}`);
       params.push(`%${area.trim()}%`);
       paramIndex++;
@@ -130,7 +143,7 @@ async function getAllReports(req, res, next) {
       paramIndex++;
     }
 
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     // Sorting logic: Emergency priority (Critical -> Urgent -> Normal, then newest) vs newest
     let orderClause = `ORDER BY 
@@ -201,6 +214,8 @@ async function getReportById(req, res, next) {
         r.urgency,
         r.status,
         r.verification_status,
+        r.is_hidden,
+        r.hidden_at,
         r.created_at,
         r.updated_at,
         (SELECT COUNT(*)::int FROM help_offers h WHERE h.report_id = r.id) AS offers_count,
@@ -211,12 +226,18 @@ async function getReportById(req, res, next) {
     `;
 
     const result = await db.query(query, [id]);
+    const user = req.session && req.session.user;
 
-    if (result.rows.length === 0) {
+    if (result.rows.length === 0 || !canViewReport(result.rows[0], user)) {
       return res.status(404).json({ error: 'Rescue report not found.' });
     }
 
-    return res.json({ report: result.rows[0] });
+    const report = result.rows[0];
+    // The reporter's account email is only needed by the reporter / admins.
+    if (!(user && (isAdmin(user) || user.id === report.reporter_id))) {
+      delete report.reporter_email;
+    }
+    return res.json({ report });
   } catch (err) {
     next(err);
   }
@@ -239,6 +260,13 @@ async function updateReport(req, res, next) {
     const report = checkRes.rows[0];
     if (report.reporter_id !== userId && userRole !== 'ADMIN') {
       return res.status(403).json({ error: 'Access forbidden. You can only edit your own rescue reports.' });
+    }
+
+    // FR-06 AC-03: ordinary reporters may edit only Active or In Progress cases.
+    if (report.status === 'Resolved' && userRole !== 'ADMIN') {
+      return res.status(409).json({
+        error: 'Resolved reports can no longer be edited.',
+      });
     }
 
     const {
@@ -381,8 +409,8 @@ async function getTimelineUpdates(req, res, next) {
   try {
     const { id } = req.params;
 
-    const checkRes = await db.query('SELECT id FROM rescue_reports WHERE id = $1;', [id]);
-    if (checkRes.rows.length === 0) {
+    const checkRes = await db.query('SELECT id, reporter_id, is_hidden FROM rescue_reports WHERE id = $1;', [id]);
+    if (checkRes.rows.length === 0 || !canViewReport(checkRes.rows[0], req.session && req.session.user)) {
       return res.status(404).json({ error: 'Rescue report not found.' });
     }
 
@@ -403,7 +431,18 @@ async function getTimelineUpdates(req, res, next) {
     `;
 
     const result = await db.query(query, [id]);
-    return res.json({ updates: result.rows });
+    // FR-11: volunteers' identities are private offer details. Only the reporter and
+    // admins see who responded; everyone else sees a generic author and text.
+    const viewer = req.session && req.session.user;
+    const privileged = Boolean(viewer && (isAdmin(viewer) || viewer.id === checkRes.rows[0].reporter_id));
+    const updates = privileged
+      ? result.rows
+      : result.rows.map((u) =>
+          u.event_type === 'Volunteer Responded'
+            ? { ...u, author_id: null, author_name: 'A volunteer', author_role: null, description: u.description.replace(/^.* offered assistance:/, 'A volunteer offered assistance:') }
+            : u
+        );
+    return res.json({ updates });
   } catch (err) {
     next(err);
   }
@@ -415,11 +454,11 @@ async function getTimelineUpdates(req, res, next) {
 async function createHelpOffer(req, res, next) {
   try {
     const { id } = req.params;
-    const { help_type, message = '' } = req.body;
+    const { help_type, message, contact_phone = null } = req.body;
     const volunteerId = req.session.user.id;
 
-    const reportRes = await db.query('SELECT reporter_id, status FROM rescue_reports WHERE id = $1;', [id]);
-    if (reportRes.rows.length === 0) {
+    const reportRes = await db.query('SELECT reporter_id, status, is_hidden FROM rescue_reports WHERE id = $1;', [id]);
+    if (reportRes.rows.length === 0 || reportRes.rows[0].is_hidden) {
       return res.status(404).json({ error: 'Rescue report not found.' });
     }
 
@@ -436,17 +475,18 @@ async function createHelpOffer(req, res, next) {
     }
 
     const insertRes = await db.query(
-      `INSERT INTO help_offers (report_id, volunteer_id, help_type, message, status)
-       VALUES ($1, $2, $3, $4, 'Pending')
+      `INSERT INTO help_offers (report_id, volunteer_id, help_type, message, contact_phone, status)
+       VALUES ($1, $2, $3, $4, $5, 'Pending')
        RETURNING *;`,
-      [id, volunteerId, help_type, message]
+      [id, volunteerId, help_type, message, contact_phone]
     );
 
     // Also add a timeline notification that a volunteer responded
     await db.query(
       `INSERT INTO rescue_updates (report_id, author_id, event_type, description)
        VALUES ($1, $2, 'Volunteer Responded', $3);`,
-      [id, volunteerId, `${req.session.user.name} offered assistance: ${help_type}.`]
+      // Public timeline text stays generic (FR-11): who offered, and their details, are private.
+      [id, volunteerId, `A volunteer offered assistance: ${help_type}.`]
     );
 
     return res.status(201).json({
@@ -485,11 +525,12 @@ async function getReportOffers(req, res, next) {
         h.report_id,
         h.volunteer_id,
         u.name AS volunteer_name,
-        u.email AS volunteer_email,
-        u.phone AS volunteer_phone,
         u.area AS volunteer_area,
         h.help_type,
         h.message,
+        -- FR-11: only the number the volunteer chose to share with THIS offer.
+        -- Profile email / phone are never returned.
+        h.contact_phone,
         h.status,
         h.created_at
       FROM help_offers h

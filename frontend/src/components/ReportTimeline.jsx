@@ -93,8 +93,9 @@ export default function ReportTimeline({ reportId, updates = [], isOwnerOrAdmin,
 
           <form onSubmit={handleSubmit}>
             <div className="mb-2">
-              <label className="form-label small fw-semibold">Milestone / Event Type *</label>
+              <label htmlFor="reporttimeline-milestone-event-type" className="form-label small fw-semibold">Milestone / Event Type *</label>
               <select
+                  id="reporttimeline-milestone-event-type"
                 className="form-select form-select-sm"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value)}
@@ -121,8 +122,9 @@ export default function ReportTimeline({ reportId, updates = [], isOwnerOrAdmin,
             )}
 
             <div className="mb-3">
-              <label className="form-label small fw-semibold">Description & Details *</label>
+              <label htmlFor="reporttimeline-description-details" className="form-label small fw-semibold">Description & Details *</label>
               <textarea
+                  id="reporttimeline-description-details"
                 required
                 rows="2"
                 placeholder="Describe current status, medical findings, or rescue progress..."

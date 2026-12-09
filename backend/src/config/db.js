@@ -1,6 +1,11 @@
 const fs = require('fs');
 const path = require('path');
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// PostgreSQL DATE (OID 1082) is a calendar day with no time zone. By default node-pg turns
+// it into a JS Date at local midnight, which serialises to the PREVIOUS day in UTC for
+// users east of UTC (Dhaka, UTC+6). Keep it as the plain 'YYYY-MM-DD' string instead.
+types.setTypeParser(1082, (value) => value);
 require('dotenv').config();
 const { assertSafeTestDatabase } = require('./test-safety');
 

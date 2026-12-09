@@ -12,6 +12,14 @@ export default function ClinicsDirectoryPage() {
   const [area, setArea] = useState('');
   const [emergencyOnly, setEmergencyOnly] = useState(false);
   const [resetCount, setResetCount] = useState(0); // bumps to re-fetch after clearing filters
+  // Area options come from the directory itself, so clinics added by admins in new areas are filterable.
+  const [areaOptions, setAreaOptions] = useState([]);
+
+  useEffect(() => {
+    apiRequest('/api/clinics')
+      .then((d) => setAreaOptions([...new Set((d.clinics || []).map((c) => c.area).filter(Boolean))].sort()))
+      .catch(() => setAreaOptions([]));
+  }, []);
 
   const fetchClinics = async () => {
     setLoading(true);
@@ -71,6 +79,7 @@ export default function ClinicsDirectoryPage() {
                 <input
                   type="text"
                   className="form-control"
+                  aria-label="Search clinics by name or service"
                   placeholder="Search by clinic name, service (e.g. Surgery, X-Ray)..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -82,16 +91,14 @@ export default function ClinicsDirectoryPage() {
             <div className="col-md-3">
               <select
                 className="form-select"
+                aria-label="Filter clinics by area"
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
               >
                 <option value="">All Areas in Dhaka</option>
-                <option value="Dhanmondi">Dhanmondi</option>
-                <option value="Gulshan">Gulshan</option>
-                <option value="Banani">Banani</option>
-                <option value="Uttara">Uttara</option>
-                <option value="Mohakhali">Mohakhali</option>
-                <option value="Mirpur">Mirpur</option>
+                {areaOptions.map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
               </select>
             </div>
 
