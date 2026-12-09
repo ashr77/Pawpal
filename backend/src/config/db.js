@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 require('dotenv').config();
+const { assertSafeTestDatabase } = require('./test-safety');
 
 const LOCAL_FALLBACK_URL = 'postgresql://pawpal:pawpal_dev_password@localhost:5433/pawpal_dev';
 
@@ -34,6 +35,10 @@ function buildSslConfig(env = process.env) {
 }
 
 const connectionString = process.env.DATABASE_URL || LOCAL_FALLBACK_URL;
+
+// Fail closed: automated tests may only ever touch a local throwaway "*test*" database.
+assertSafeTestDatabase(connectionString);
+
 const ssl = buildSslConfig();
 
 // The Supabase pooler also accepts unencrypted connections, so never talk to it without SSL.

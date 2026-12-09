@@ -8,6 +8,7 @@
  */
 const { createClient } = require('@supabase/supabase-js');
 require('dotenv').config();
+const { assertNoLiveSupabaseInTests } = require('./test-safety');
 
 let adminClient = null;
 
@@ -17,6 +18,8 @@ function isSupabaseConfigured() {
 
 function getSupabaseAdmin() {
   if (adminClient) return adminClient;
+  // Tests inject a mock through setSupabaseAdminForTests; never build a real client there.
+  assertNoLiveSupabaseInTests('admin');
   if (!isSupabaseConfigured()) {
     const err = new Error('Supabase is not configured (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing).');
     err.status = 503;
@@ -37,6 +40,7 @@ let anonFactoryOverride = null;
  */
 function createSupabaseAnonClient() {
   if (anonFactoryOverride) return anonFactoryOverride();
+  assertNoLiveSupabaseInTests('anon');
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
     const err = new Error('Supabase Auth is not configured (SUPABASE_URL / SUPABASE_ANON_KEY missing).');
     err.status = 503;

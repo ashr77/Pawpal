@@ -15,7 +15,11 @@
     "db:migrate-uploads:supabase": "node scripts/migrate-uploads-to-supabase.js",
     "db:copy:supabase": "node scripts/copy-local-to-supabase.js",
     "db:verify:supabase": "node scripts/verify-migration.js",
-    "test": "node --test"
+    "test": "node --require ./test/setup/test-env.js --test \"test/*.test.js\"",
+    "pretest": "node scripts/test-db.js up && node scripts/test-db.js prepare",
+    "test:db:up": "node scripts/test-db.js up",
+    "test:db:prepare": "node scripts/test-db.js prepare",
+    "test:db:down": "node scripts/test-db.js down"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

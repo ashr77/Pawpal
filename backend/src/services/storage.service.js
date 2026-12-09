@@ -16,7 +16,10 @@ const path = require('path');
 const crypto = require('crypto');
 const { getSupabaseAdmin } = require('../config/supabase');
 
-const UPLOAD_DIR = path.join(__dirname, '../../uploads');
+// UPLOADS_DIR lets tests use a temporary folder; default is backend/uploads (unchanged).
+const UPLOAD_DIR = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.join(__dirname, '../../uploads');
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB, same as the upload middleware
 const SIGNED_URL_TTL_SECONDS = 300;

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const app = require('../src/app');
 const { PNG } = require('./helpers/images');
+const { UPLOAD_DIR } = require('../src/services/storage.service');
 
 describe('Image Upload Suite (Multer)', () => {
   const agent = request.agent(app);
@@ -35,7 +36,7 @@ describe('Image Upload Suite (Multer)', () => {
     assert.match(uploadRes.body.imageUrl, /^\/uploads\/img-/);
 
     // Verify file actually exists on disk
-    const filePath = path.join(__dirname, '../uploads', uploadRes.body.filename);
+    const filePath = path.join(UPLOAD_DIR, uploadRes.body.filename);
     assert.ok(fs.existsSync(filePath), 'Uploaded image must exist on disk');
 
     // Clean up test file

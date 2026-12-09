@@ -55,7 +55,7 @@ app.use(
     res.set('Content-Security-Policy', "default-src 'none'; sandbox");
     return next();
   },
-  express.static(path.join(__dirname, '../uploads'))
+  express.static(require('./services/storage.service').UPLOAD_DIR)
 );
 
 // PostgreSQL-backed Session
